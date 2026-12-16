@@ -1019,6 +1019,43 @@ button.item-socket{padding:0;min-height:0;cursor:help}
 .affix-counts small{font-size:13px;color:#c7baa6}
 #rune-tooltip progress{display:block;width:100%;height:7px;accent-color:#d5ab73;margin:5px 0}
 #rune-tooltip{max-height:calc(100vh - 16px);overflow:auto}
+#view-character .field{width:175px;max-width:100%}
+#view-character #ch-level{width:82px}
+#view-character .actions{display:flex;flex-wrap:wrap;gap:8px}
+.ch-layout{display:grid;grid-template-columns:minmax(340px, .9fr) minmax(0,1.15fr);gap:16px;align-items:start}
+.ch-panel{background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:18px;min-width:0}
+.ch-panel p,.ch-panel label,.ch-head span{font-size:14px;color:var(--muted);line-height:1.5}
+.ch-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.ch-head strong,.ch-head h2,#ch-cards h3{font-size:18px;color:var(--gold);margin:0}
+#ch-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-areas:". . helm . ." "main left body neck off" "main gloves body right off" ". belt belt boots .";gap:6px;padding:8px 0 20px;background:radial-gradient(ellipse,#77512626,transparent 68%)}
+#ch-slots button{display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;min-width:0;height:100%;min-height:76px;gap:4px;padding:4px 1px;border-radius:5px;background:#101211;border:1px solid #514433;color:#c4b8a5;font-size:13px;line-height:1.25;cursor:pointer}
+#ch-slots button[aria-pressed=true],#ch-slots button:hover{border-color:#ebb770;color:#ffe2ac;background:#30251d}
+#ch-slots button.full{color:#ffd275}
+#ch-slots svg{width:30px;height:30px;opacity:.65}
+#ch-slots .item-art{position:absolute;inset:4% 5% 24px;width:90%;height:calc(96% - 25px);object-fit:contain;margin:0;border:none;background:none}
+#ch-slots img+svg{visibility:hidden}
+#ch-slots button span{position:absolute;bottom:4px}
+#ch-slots button svg{margin-bottom:16px}
+#ch-input{height:82px;margin:8px 0;width:100%}
+#ch-status{margin:0 0 12px}
+#ch-equip{background:var(--gold);color:#171410}
+#ch-cards h3{font-size:15px;margin:18px 0 7px}
+#ch-cards .gear-preview{overflow-wrap:anywhere}
+#ch-cards .ch-title{color:#ffda78;font-weight:600}
+#ch-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;font-variant-numeric:tabular-nums}
+#ch-stats div{display:flex;justify-content:space-between;align-items:center;gap:4px;border-bottom:1px solid var(--line);padding:6px 0;font-size:14px}
+#ch-stats b{white-space:nowrap}
+@media(max-width:1000px){.ch-layout{grid-template-columns:1fr}#ch-slots{max-width:520px;margin:auto}.ch-panel{padding:12px}}
+@media(max-width:740px){.sidebar .nav{display:flex;overflow-x:auto}.sidebar .nav a{flex:none;white-space:nowrap}#ch-slots{gap:3px}#ch-slots button{font-size:12px}#ch-stats{column-gap:10px}#ch-stats div{font-size:13px}}
+@media(max-width:420px){#ch-stats{grid-template-columns:1fr}}
+@media(max-width:740px){
+  #ch-stats .ch-zero{display:none}
+  #ch-stats.ch-empty:before{content:"ยังไม่มีอุปกรณ์";color:var(--muted);font-size:14px}
+  #view-character .field{width:calc(50% - 4px)}
+  #view-character #ch-name{width:100%}
+  #view-character #ch-class{width:calc(100% - 90px)}
+  .ch-panel p{margin:6px 0}
+}
 
 </style>
 </head>
@@ -1186,6 +1223,7 @@ button.item-socket{padding:0;min-height:0;cursor:help}
     <p class="nav-label">เครื่องมือ</p>
     <nav class="nav" aria-label="เครื่องมือ">
       <a href="#dps" data-route="dps" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#sword"/></svg>Weapon DPS<svg class="icon nav-arrow" aria-hidden="true"><use href="#chev"/></svg></a>
+<a href="#character" data-route="character"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg>My Character<svg class="icon nav-arrow" aria-hidden="true"><use href="#chev"/></svg></a>
       <a href="#offhand" data-route="offhand"><svg class="icon" aria-hidden="true"><use href="#swap"/></svg>Gear Compare<svg class="icon nav-arrow" aria-hidden="true"><use href="#chev"/></svg></a>
       <a href="#regex" data-route="regex"><svg class="icon" aria-hidden="true"><use href="#regex-icon"/></svg>Regex Builder<svg class="icon nav-arrow" aria-hidden="true"><use href="#chev"/></svg></a>
       <a href="#bases" data-route="bases"><svg class="icon" aria-hidden="true"><use href="#base-icon"/></svg>Base Items<svg class="icon nav-arrow" aria-hidden="true"><use href="#chev"/></svg></a>
@@ -1440,7 +1478,26 @@ button.item-socket{padding:0;min-height:0;cursor:help}
         </details>
       </section>
       <p class="note"><svg class="icon sm" aria-hidden="true"><use href="#info"/></svg><span><a href="https://poe2db.tw/us/Quivers" target="_blank" rel="noopener">ม็อดซองธนู</a> · <a href="https://poe2db.tw/us/Block" target="_blank" rel="noopener">วิธีทำงานของ Block</a> · <a href="https://poe2db.tw/us/Dual_Wielding" target="_blank" rel="noopener">Dual Wield</a></span></p>
-    </section>
+    </section><section id="view-character" hidden>
+<div class="workhead"><div><h2>ชุดสวมใส่</h2><p id="ch-save" role="status">บันทึกอัตโนมัติในเบราว์เซอร์นี้</p></div>
+<div class="actions"><input id="ch-name" class="field" placeholder="ชื่อตัวละคร" maxlength="40" aria-label="ชื่อตัวละคร"><input id="ch-class" class="field" placeholder="คลาส / Ascendancy" maxlength="40" aria-label="คลาส"><input id="ch-level" type="number" min="1" max="100" class="field" placeholder="Lv." aria-label="เลเวล"></div></div>
+<div class="ch-layout">
+<div class="ch-panel">
+<div class="ch-head"><strong>Equipment</strong><span id="ch-count"></span></div>
+<div id="ch-slots"></div>
+<div class="ch-head"><strong>รวมจากอุปกรณ์</strong><span id="ch-delta"></span></div>
+<div id="ch-stats"></div>
+<p>รวมเฉพาะค่าที่อ่านได้จากไอเทม ไม่รวมพาสซีฟ สกิล บัฟ หรือโทษต้านทาน</p>
+</div>
+<div class="ch-panel">
+<div class="ch-head"><h2 id="ch-slot"></h2><button class="btn" id="ch-remove">ถอดออก</button></div>
+<label for="ch-input">ชี้ไอเทมในเกม กด Ctrl + C แล้ววางที่นี่</label>
+<textarea id="ch-input" class="item-text" maxlength="24000" spellcheck="false" placeholder="วางไอเทมไทยหรืออังกฤษ · ตรวจช่องสวมใส่อัตโนมัติ"></textarea>
+<p id="ch-status" role="status"></p>
+<div class="actions"><button class="btn" id="ch-equip">สวมใส่</button><button class="btn" id="ch-compare">เทียบละเอียด</button><button class="btn ghost" id="ch-cancel">ยกเลิก</button></div>
+<div id="ch-cards"></div>
+</div></div></section>
+
     <footer><span>Wraeclast Toolkit · เครื่องมือสำหรับผู้เล่น PoE2</span><a href="https://poe2db.tw/us/" target="_blank" rel="noopener">PoE2DB <svg class="icon sm" aria-hidden="true"><use href="#external"/></svg></a></footer>
   </main>
 </div>
@@ -1466,6 +1523,7 @@ function toast(message) {
 
 const routes = {
   dps: ["Weapon DPS", "วางข้อความอาวุธจากเกม แล้วเทียบ DPS แยกตามประเภทดาเมจ"],
+  character: ["My Character", "จัดชุดอุปกรณ์และดูผลต่างก่อนเปลี่ยนไอเทม"],
   bases: ["Base Items", "ดูเบสอุปกรณ์ตามประเภท เลเวล และสเตตัสที่บิลด์ต้องการ"],
   offhand: ["Gear Compare", "เทียบหมวก เสื้อ ถุงมือ รองเท้า แหวน สร้อย เข็มขัด และของมือรอง"],
   regex: ["Regex Builder", "กรองม็อด Waystone และหาไอเทมใน Stash หรือร้านค้า"],
@@ -3287,6 +3345,169 @@ function openOffhand() {
   offhandRefresh = render;
   render();
 }
+function initCharacter(){
+  const defs = {
+    main:["มือหลัก","M4 26L25 5l3-1-1 4L7 28M5 18l9 9"],
+    helm:["หมวก","M5 24V13a11 11 0 0 1 22 0v11l-8 4V17l6-4H7l6 4v11Z"],
+    off:["มือรอง","M16 3L28 8v7q0 8-12 14Q4 23 4 15V8Z"],
+    neck:["สร้อย","M3 4l13 16L29 4M16 18l5 5-5 6-5-6Z"],
+    body:["เสื้อเกราะ","M3 8l8-5q5 10 10 0l8 5-3 7-4-2 2 15H8l2-15-4 2Z"],
+    gloves:["ถุงมือ","M9 26L3 13l3-1 5 6V5h3v8h2V3h3v10h2V6h3v9h2V9h3l-2 12-4 6Z"],
+    left:["แหวน 1","M11 9a10 10 0 1 0 10 0M10 6l6-3 6 3-6 6Z"],
+    right:["แหวน 2","M11 9a10 10 0 1 0 10 0M10 6l6-3 6 3-6 6Z"],
+    belt:["เข็มขัด","M2 11h28v10H2ZM11 9h10v14H11ZM16 16h6"],
+    boots:["รองเท้า","M14 4h13l-2 15 2 8H3v-5l11-5Z"]
+  };
+  const key="wraeclast-character-v1", input=byId("ch-input"), fields=["name","class","level"];
+  const gear=new Map(), buttons=new Map();
+  let slot="main", draft=null, target=slot;
+  function save(){
+    try {
+      localStorage.setItem(key,JSON.stringify({
+        fields:fields.map(id=>byId("ch-"+id).value),
+        items:Object.fromEntries([...gear].map(([id,x])=>[id,x.raw]))
+      }));
+      byId("ch-save").textContent="บันทึกในเบราว์เซอร์นี้แล้ว";
+    } catch {byId("ch-save").textContent="บันทึกไม่ได้ · ข้อมูลอาจหายเมื่อปิดหน้า";}
+  }
+  function read(raw){
+    const item=parseOffhandItem(raw);
+    return item && {raw,item};
+  }
+  try {
+    const data=JSON.parse(localStorage.getItem(key)||"{}");
+    fields.forEach((id,i)=>byId("ch-"+id).value=data.fields?.[i]||"");
+    for(const id of Object.keys(defs)){
+      const raw=data.items?.[id];
+      if(typeof raw==="string" && raw && raw.length<=24000){
+        const entry=read(raw);
+        if(entry) gear.set(id,entry);
+      }
+    }
+  } catch {byId("ch-save").textContent="โหลดข้อมูลที่บันทึกไว้ไม่ได้";}
+  fields.forEach(id=>byId("ch-"+id).addEventListener("input",save));
+  for(const [id,[label,path]] of Object.entries(defs)){
+    const btn=document.createElement("button");
+    btn.style.gridArea=id;
+    btn.dataset.slot=id;
+    btn.innerHTML='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg><span>'+label+'</span>';
+    btn.onclick=()=>{slot=id;refresh();input.focus({preventScroll:true});};
+    buttons.set(id,btn);
+    byId("ch-slots").append(btn);
+  }
+  function locate(item){
+    const {family,itemClass:c}=item;
+    if(family==="แหวน") return ["left","right"].includes(slot)?slot:gear.has("left")&&!gear.has("right")?"right":"left";
+    if(["quiver","shield"].includes(family)||/foci|focus|โฟกัส/i.test(c)) return "off";
+    for(const [id,[label]] of Object.entries(defs)) if(label===family) return id;
+    if(item.isWeapon || family==="caster" || /weapon|bows?|swords?|axes?|maces?|spears?|daggers?|อาวุธ|ดาบ|ธนู|ขวาน|หอก/i.test(c))
+      return slot==="off" && !/two hand|bows?|staff|staves|สองมือ|ธนู/i.test(c)?"off":"main";
+    return null;
+  }
+  const metrics=[
+    ["Weapon DPS","Weapon DPS ของชิ้น"],["Life","Maximum Life (ม็อด)"],["Mana","Maximum Mana (ม็อด)"],
+    ["Armour","Armour บนไอเทม"],["Evasion","Evasion บนไอเทม"],["Energy Shield","Energy Shield บนไอเทม"],
+    ...offhandResistances.map(t=>[t+" Res",t+" Resistance","%"]),
+    ...["Strength","Dexterity","Intelligence"].map(t=>[t,t+" (ม็อด)"]),["Move Speed","Movement Speed (ม็อด)","%"]
+  ];
+  function render(){
+    const old=gear.get(target);
+    for(const [id,btn] of buttons){
+      const item=gear.get(id)?.item;
+      btn.setAttribute("aria-pressed",String(target===id));
+      btn.classList.toggle("full",!!item);
+      btn.title=defs[id][0]+" · "+(item?.name||"ว่าง");
+      btn.setAttribute("aria-label",btn.title);
+      if(btn.dataset.art!==(item?.name||"")){
+        btn.querySelector("img")?.remove();
+        btn.dataset.art=item?.name||"";
+        if(item) showItemArt(btn,item.name);
+      }
+    }
+    byId("ch-stats").classList.toggle("ch-empty",!gear.size&&!draft);
+    byId("ch-count").textContent=gear.size+" / "+buttons.size;
+    byId("ch-slot").textContent=defs[target][0];
+    byId("ch-equip").hidden=!draft;
+    byId("ch-cancel").hidden=!input.value;
+    byId("ch-remove").hidden=!old||!!input.value;
+    byId("ch-compare").hidden=!old||!!(input.value&&!draft);
+    byId("ch-status").textContent=draft?"พร้อมสวมที่"+defs[target][0]+(old?" · จะแทนที่ "+old.item.name:""):
+      input.value?"อ่านอุปกรณ์ไม่ได้ ลองคัดลอกไอเทมสวมใส่ทั้งชิ้น":old?"วางชิ้นใหม่เพื่อดูผลต่างก่อนเปลี่ยน":"เลือกช่องหรือวางไอเทมเพื่อเริ่มจัดชุด";
+    const cards=byId("ch-cards");
+    cards.replaceChildren();
+    for(const [title,entry,other] of [["ชิ้นใหม่",draft,old],["สวมอยู่",old,draft]]){
+      if(!entry)continue;
+      const h=document.createElement("h3"),card=document.createElement("div");
+      h.textContent=title;
+      card.className="gear-preview";
+      card.innerHTML='<div class="gear-art"></div><div class="gear-copy"><div class="ch-title"></div><div class="gear-properties"></div><div class="gear-lines"></div></div>';
+      cards.append(h,card);
+      renderPreview(card.querySelector(".ch-title"),entry.item,other?.item);
+    }
+    const stats=byId("ch-stats");
+    stats.replaceChildren();
+    byId("ch-delta").textContent=draft?"ค่าปัจจุบัน · ผลต่าง":"ค่าปัจจุบัน";
+    for(const [label,k,unit=""] of metrics){
+      const value=x=>x?.item.stats.get(k)?.value||0;
+      const total=[...gear].reduce((n,[id,x])=>n+(label==="Weapon DPS"&&id!=="main"?0:value(x)),0);
+      const delta=draft&&!(label==="Weapon DPS"&&target!=="main")?value(draft)-value(old):0;
+      const row=document.createElement("div"),b=document.createElement("b");
+      row.textContent=label;
+      if(!total&&!delta)row.className="ch-zero";
+      b.textContent=number(total)+unit;
+      if(Math.abs(delta)>0.001){
+        const change=document.createElement("span");
+        change.className=delta>0?"pos":"neg";
+        change.textContent=" "+(delta>0?"+":"")+number(delta)+unit;
+        b.append(change);
+      }
+      row.append(b);
+      stats.append(row);
+    }
+  }
+  function refresh(){
+    draft=input.value.trim()?read(input.value):null;
+    const found=draft&&locate(draft.item);
+    if(!found)draft=null;
+    target=found||slot;
+    render();
+  }
+  input.oninput=refresh;
+  function reset(){input.value="";refresh();}
+  byId("ch-cancel").onclick=reset;
+  byId("ch-equip").onclick=()=>{
+    if(!draft)return;
+    slot=target;
+    gear.set(slot,draft);
+    save();reset();
+  };
+  byId("ch-remove").onclick=()=>{
+    if(confirm("ถอด "+gear.get(slot).item.name+" ออกจากชุดนี้?")){
+      gear.delete(slot);save();reset();
+    }
+  };
+  byId("ch-compare").onclick=()=>{
+    const old=gear.get(target);
+    const weapon=old.item.isWeapon&&(!draft||draft.item.isWeapon);
+    if(!weapon)openOffhand();
+    const prefix=weapon?"item-":"offhand-item-";
+    const changed=["a","b"].some((id,i)=>{
+      const field=byId(prefix+id);
+      return (field.value || (weapon && weapons[id].manual)) &&
+        field.value!==(i?draft?.raw||"":old.raw) && !(weapon && weapons[id].sample);
+    });
+    if(changed && !confirm("แทนที่ไอเทม A/B ในหน้าเปรียบเทียบด้วยชุดที่เลือก?"))return;
+    for(const [id,entry] of [["a",old],["b",draft]]){
+      const field=byId(prefix+id);
+      field.value=entry?.raw||"";
+      field.dispatchEvent(new Event("input",{bubbles:true}));
+    }
+    location.hash=weapon?"dps":"offhand";
+  };
+  refresh();
+}
+initCharacter();
+
 renderWeapons();
 showRoute();
 
