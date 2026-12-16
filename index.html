@@ -1000,6 +1000,12 @@ footer{margin-top:11px}
   #weapon-grid .gear-art:has(.item-sockets){width:78px}
   .item-sockets{gap:4px}
 }
+button.item-socket{padding:0;min-height:0;cursor:help}
+.item-socket:focus-visible{outline:2px solid #b8d9ff;outline-offset:3px}
+#rune-tooltip{position:fixed;z-index:9999;pointer-events:none;width:max-content;max-width:min(320px,calc(100vw - 16px));padding:10px 14px;color:#c6dffe;background:#111518;border:1px solid #716047;border-radius:7px;box-shadow:0 6px 24px #0009;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+#rune-tooltip strong{display:block;color:#f5d398;font-size:16px}
+#rune-tooltip div:first-of-type{border-top:1px solid #3e3932;margin-top:5px;padding-top:5px}
+#rune-tooltip div+div{color:#d6ccbc;margin-top:4px}
 
 </style>
 </head>
@@ -2543,7 +2549,7 @@ function socketIcon(name, path) {
 function resolveSocketMod(effect, available) {
   const matches = socketCatalogue.filter(([name, , effects]) =>
     effect.name ? name.toLowerCase() === effect.name : effects.includes(effect.text));
-  if (matches.length === 1) return matches;
+  if (matches.length === 1) return [{ rune: matches[0] }];
   // The clipboard can combine several identical stat lines into one total.
   const total = /^(\+?)(\d+)(%? [^\d]+)$/.exec(effect.text);
   if (!total || available < 2 || matches.length) return [null];
@@ -2553,7 +2559,7 @@ function resolveSocketMod(effect, available) {
     for (const text of new Set(rune[2])) {
       const part = /^(\+?)(\d+)(%? [^\d]+)$/.exec(text);
       if (part && part[1] === total[1] && part[3] === total[3] && Number(part[2]) > 0) {
-        options.push({ rune, value: Number(part[2]) });
+        options.push({ rune, text, value: Number(part[2]) });
       }
     }
   }
@@ -2562,8 +2568,8 @@ function resolveSocketMod(effect, available) {
     if (!remaining) { solutions.push(selected); return; }
     if (selected.length >= available || solutions.length > 1) return;
     for (let i = start; i < options.length; i++) {
-      const { rune, value } = options[i];
-      if (value <= remaining) search(i, remaining - value, [...selected, rune]);
+      const { value } = options[i];
+      if (value <= remaining) search(i, remaining - value, [...selected, options[i]]);
     }
   }
   search(0, Number(total[2]), []);
@@ -2571,6 +2577,45 @@ function resolveSocketMod(effect, available) {
   // With two sockets and no single match, both are occupied even if tiers vary.
   return available === 2 && solutions.length > 1 ? [null, null] : [null];
 }
+
+const runeTip = document.createElement("div");
+runeTip.id = "rune-tooltip";
+runeTip.setAttribute("role", "tooltip");
+runeTip.hidden = true;
+document.body.append(runeTip);
+let activeSocket;
+
+function hideRuneTip() {
+  activeSocket?.removeAttribute("aria-describedby");
+  activeSocket = null;
+  runeTip.hidden = true;
+}
+
+function showRuneTip(slot, name, effects) {
+  hideRuneTip();
+  activeSocket = slot;
+  const title = document.createElement("strong");
+  title.textContent = name;
+  runeTip.replaceChildren(title);
+  for (const text of effects) {
+    const line = document.createElement("div");
+    line.textContent = text;
+    runeTip.append(line);
+  }
+  slot.setAttribute("aria-describedby", runeTip.id);
+  runeTip.hidden = false;
+  const rect = slot.getBoundingClientRect();
+  const left = rect.left + (rect.width - runeTip.offsetWidth) / 2;
+  const above = rect.top - runeTip.offsetHeight - 9;
+  runeTip.style.left = Math.max(8, Math.min(left, innerWidth - runeTip.offsetWidth - 8)) + "px";
+  runeTip.style.top = (above >= 8 ? above : rect.bottom + 9) + "px";
+}
+window.addEventListener("resize", hideRuneTip);
+window.addEventListener("scroll", hideRuneTip, true);
+document.addEventListener("keydown", event => { if (event.key === "Escape") hideRuneTip(); });
+document.addEventListener("pointerdown", event => {
+  if (activeSocket && !activeSocket.contains(event.target)) hideRuneTip();
+});
 
 function renderSockets(art, item) {
   if (!item.socketCount) return;
@@ -2581,12 +2626,20 @@ function renderSockets(art, item) {
   for (const [i, effect] of item.socketMods.entries()) {
     if (filled.length >= item.socketCount) break;
     const reserved = item.socketMods.length - i - 1;
-    filled.push(...resolveSocketMod(effect, item.socketCount - filled.length - reserved));
+    const matches = resolveSocketMod(effect, item.socketCount - filled.length - reserved);
+    for (const match of matches) {
+      const effects = [...effect.lines];
+      if (matches.length > 1) {
+        effects[0] = match ? match.text + " · ต่อเม็ด" : "ผลรวม " + effects[0];
+      }
+      filled.push({ rune: match?.rune, effects });
+    }
   }
   for (let index = 0; index < item.socketCount; index++) {
-    const slot = document.createElement("span");
+    const slot = document.createElement("button");
+    slot.type = "button";
     slot.className = "item-socket";
-    const rune = filled[index];
+    const { rune, effects = [] } = filled[index] || {};
     let description = "รูว่าง";
     if (index < filled.length) {
       slot.classList.add("occupied");
@@ -2597,9 +2650,15 @@ function renderSockets(art, item) {
         slot.append(socketIcon(name, path));
       }
     }
-    slot.title = description;
-    slot.setAttribute("role", "img");
     slot.setAttribute("aria-label", description);
+    const show = () => showRuneTip(slot, description, effects);
+    slot.addEventListener("pointerenter", event => { if (event.pointerType === "mouse") show(); });
+    slot.addEventListener("pointerleave", event => {
+      if (event.pointerType === "mouse" && activeSocket === slot) hideRuneTip();
+    });
+    slot.addEventListener("focus", show);
+    slot.addEventListener("click", show);
+    slot.addEventListener("blur", () => { if (activeSocket === slot) hideRuneTip(); });
     group.append(slot);
   }
   art.append(group);
@@ -2658,8 +2717,10 @@ function parseOffhandItem(raw, dps = getDps(parseWeapon(raw))) {
     if (!/^(?:Bonded|สายสัมพันธ์)\s*:/i.test(original) &&
         (runeHeader ? !runeHeaderUsed : /\((?:rune|รูน|อักขระ|soul core|socketed)\)/i.test(rawLine))) {
       const runeName = /["“]([^"”]+)["”]/.exec(header)?.[1];
-      socketMods.push({ name: runeName?.toLowerCase(), text: line.toLowerCase() });
+      socketMods.push({ name: runeName?.toLowerCase(), text: line.toLowerCase(), lines: [original] });
       runeHeaderUsed = true;
+    } else if (socketMods.length && ((runeHeader && runeHeaderUsed) || /^(?:Bonded|สายสัมพันธ์)\s*:/i.test(original))) {
+      socketMods.at(-1).lines.push(original);
     }
     const property = /^([^:]+):\s*(.+)$/.exec(line);
     const propertyKey = property?.[1].toLowerCase();
@@ -2771,6 +2832,7 @@ function renderPreview(label, item, other) {
   const preview = label.closest(".gear-preview");
   preview.hidden = !item;
   const art = preview.querySelector(".gear-art");
+  if (activeSocket && art.contains(activeSocket)) hideRuneTip();
   const properties = preview.querySelector(".gear-properties");
   const lines = preview.querySelector(".gear-lines");
   const totals = preview.querySelector(".weapon-totals");
