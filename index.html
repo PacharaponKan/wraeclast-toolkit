@@ -982,16 +982,23 @@ footer{margin-top:11px}
 #weapon-grid .gear-lines>div:has(.gear-tier[data-kind=I]){border-block:1px dotted #5e5140;margin-block:4px;padding-block:4px}
 #weapon-grid .gear-lines>div:has(.gear-tier[data-kind=I]) .gear-tier{top:4px}
 .gear-art:has(.item-sockets){width:clamp(84px,7vw,100px);flex-shrink:0}
-.item-sockets{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:7px}
-.item-socket{position:relative;display:grid;place-items:center;overflow:hidden;width:38px;height:38px;border-radius:50%;border:2px solid #90795d;box-shadow:0 0 0 1px #070709,inset 0 0 0 2px #403831,0 2px 4px #000;background:radial-gradient(circle,#08090a 47%,#302b28 69%,#12110e 70%)}
-.item-socket.occupied{background:#132137;border-color:#bda078}
-.item-socket.occupied:not(:has(img))::before{content:"?";color:#cce7ff;font:bold 17px system-ui}
-.item-socket img{display:block;width:34px;height:34px;object-fit:contain}
-.item-socket .rune-face{transform:translate(3px,3px) rotate(-70deg) scaleY(1.34) rotate(45deg) scale(1.32);transform-origin:46% 45%}
-.item-socket::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 2px #292521,inset 0 0 0 3px #746552,inset 0 0 6px 3px #000}
+.item-sockets{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:9px}
+.item-socket{display:grid;place-items:center;overflow:hidden;width:34px;height:34px;border-radius:50%;border:1px solid #665d50;background:#101111;isolation:isolate}
+.item-socket.occupied{background:#151e29;border-color:#51677e}
+.item-socket.occupied:hover{border-color:#a5cef7}
+.item-socket.occupied:empty::before{content:"?";color:#cce7ff;font:bold 17px system-ui}
+.item-socket svg{width:21px;height:21px;fill:none;stroke:#b8d9ff;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+.item-socket img{display:block;width:32px;height:32px;object-fit:contain}
+.item-socket .rune-face{
+  transform:translate(2px,2px) rotate(-70deg) scaleY(1.34) rotate(45deg) scale(1.22);
+  transform-origin:46% 45%;
+  filter:grayscale(.75) contrast(2.4) brightness(1.2);
+  mix-blend-mode:screen;
+  mask-image:radial-gradient(ellipse 34% 29% at 45% 44%,black 70%,transparent 100%);
+}
 @container (max-width:400px){
   #weapon-grid .gear-art:has(.item-sockets){width:78px}
-  .item-sockets{gap:2px}
+  .item-sockets{gap:4px}
 }
 
 </style>
@@ -2499,6 +2506,40 @@ function affixLabel(header, raw, line, pool) {
 }
 
 let socketCatalogue;
+const runeSymbols = new Map([
+  ["Vision", "M12 2v20M3 10l9-6 9 6-9 6zM12 10l5-3"],
+  ["Glacial", "M6 2v20M6 4l15 8-15 8"],
+  ["Adept", "M12 2v20M5 15h14L12 4z"],
+  ["Iron", "M4 20V4l8 4 8-4v16M12 8v13"],
+  ["Desert", "M12 3l9 10-12 4-6-4zM12 3v18M12 9l9 4"],
+  ["Resolve", "M4 4l8 6 8-6M3 9l9 1 9-1M12 10v11"],
+  ["Body", "M8 3v18l-5-4 17-10M8 10l8-7"],
+  ["Rebirth", "M11 2v20l9-6M11 5l-8 6 8 5"],
+  ["Storm", "M6 2v20M6 3l13 6-13 6 14 6"],
+  ["Mind", "M11 3v18L3 12l8-5 10 5H3M11 3l9 4"],
+  ["Inspiration", "M9 2v19l12-6M6 12h7"],
+  ["Tempered", "M12 2v20M2 12l10-7 10 7-10 7zM3 12h18"]
+]);
+
+function socketIcon(name, path) {
+  const family = name.replace(/^(Lesser|Greater|Perfect) /, "").replace(/ Rune$/, "");
+  const symbol = runeSymbols.get(family);
+  if (symbol) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    const mark = document.createElementNS(svg.namespaceURI, "path");
+    mark.setAttribute("d", symbol);
+    svg.append(mark);
+    return svg;
+  }
+  const image = document.createElement("img");
+  if (path.startsWith("Currency/Runes/")) image.className = "rune-face";
+  image.alt = "";
+  image.referrerPolicy = "no-referrer";
+  image.onerror = () => image.remove();
+  image.src = "https://repoe-fork.github.io/poe2/Art/2DItems/" + path.split("/").map(encodeURIComponent).join("/") + ".webp";
+  return image;
+}
 function resolveSocketMod(effect, available) {
   const matches = socketCatalogue.filter(([name, , effects]) =>
     effect.name ? name.toLowerCase() === effect.name : effects.includes(effect.text));
@@ -2553,13 +2594,7 @@ function renderSockets(art, item) {
       if (rune) {
         const [name, path] = rune;
         description = name;
-        const image = document.createElement("img");
-        if (path.startsWith("Currency/Runes/")) image.className = "rune-face";
-        image.alt = "";
-        image.referrerPolicy = "no-referrer";
-        image.onerror = () => image.remove();
-        image.src = "https://repoe-fork.github.io/poe2/Art/2DItems/" + path.split("/").map(encodeURIComponent).join("/") + ".webp";
-        slot.append(image);
+        slot.append(socketIcon(name, path));
       }
     }
     slot.title = description;
