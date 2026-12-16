@@ -926,27 +926,58 @@ footer{margin-top:11px}
 .gear-lines>div:is(.pos,.neg){padding-right:68px}
 .gear-tier{position:absolute;right:5px;top:2px;color:#f0cd99;font:600 13px/20px system-ui;font-variant-numeric:tabular-nums}
 .gear-key{font-size:13px;color:#cbbda9;margin:8px 0 12px;line-height:1.65}
-#weapon-grid .weapon-card{min-width:0;container-type:inline-size}
-#weapon-grid .gear-preview{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;padding:10px}
-#weapon-grid .gear-copy{display:contents}
-#weapon-grid .gear-art{grid-column:1;grid-row:1 / 3}
-#weapon-grid .item-art{width:62px;height:94px}
-#weapon-grid .weapon-name{white-space:normal;margin:0;align-self:center}
-#weapon-grid .gear-properties{grid-column:1/-1}
-#weapon-grid .gear-art:not(:empty) ~ .gear-copy .gear-properties{grid-column:2}
-#weapon-grid .gear-lines{grid-column:1/-1;margin-top:0}
-#weapon-grid .gear-art:empty ~ .gear-copy .weapon-name{grid-column:1/-1}
-#weapon-grid .gear-preview[hidden]{display:none}
-#weapon-grid .gear-preview:not([hidden]) + .item-text:not(:focus){min-height:48px}
-@container (max-width:245px){
-  #weapon-grid .gear-art:not(:empty) ~ .gear-copy .gear-properties{grid-column:1/-1}
-  #weapon-grid .gear-art{grid-row:1}
-  #weapon-grid .item-art{height:66px;width:45px}
-}
-#weapon-grid .gear-copy .weapon-name{min-height:2.6em}
-#weapon-grid .gear-lines>div{padding-right:54px}
+#weapon-grid{grid-template-columns:minmax(0,1fr) minmax(300px,32%);align-items:start}
+#weapon-grid .weapon-card{min-width:0;grid-column:1;container-type:inline-size;padding:12px 15px}
+#dps-result{grid-column:2;grid-row:1/3;position:sticky;top:16px;align-self:start}
+#weapon-grid .card-actions{margin:0 0 0 auto}
+#weapon-grid .card-top{border:0;padding:0;margin-bottom:8px}
+#weapon-grid .gear-preview{background:radial-gradient(ellipse at 12% 35%,#30261b70,transparent 52%),#111213;border:1px solid #483d30;gap:14px;padding:12px;margin-bottom:8px}
+#weapon-grid .gear-art{align-self:center;flex:0 0 21%}
+#weapon-grid .item-art{width:100%;height:clamp(130px,32cqw,225px);filter:drop-shadow(0 5px 6px #0009)}
+#weapon-grid .gear-copy{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px}
+#weapon-grid .weapon-name{grid-column:1/-1;white-space:normal;color:#ffdc79;margin:0 0 4px;font-size:19px}
+#weapon-grid .gear-properties{grid-column:1;grid-row:2;color:#bbb4ab}
+#weapon-grid .weapon-totals{grid-column:2;grid-row:2;text-align:right;align-self:start;font-variant-numeric:tabular-nums}
+#weapon-grid .gear-lines{grid-column:1/-1;padding-top:5px;margin-top:5px}
+#weapon-grid .gear-lines>div{padding-right:66px}
+#weapon-grid .gear-preview :is(.pos,.neg){margin:0;padding-block:0;background:transparent}
+#weapon-grid .gear-preview :is(.pos,.neg):hover{background:#ffffff09}
+#weapon-grid :is(.gear-properties,.gear-lines,.weapon-totals){font-size:15px;line-height:1.4}
+#weapon-grid .gear-requirements{border-top:1px dotted #5e5140;margin-top:5px;padding-top:4px}
+.gear-tier[data-kind=P]{color:#ffa088}
+.gear-tier[data-kind=S]{color:#83c6ff}
+#weapon-grid .gear-tier{top:0;right:2px}
+#weapon-grid .gear-preview:not([hidden]) + .item-text:not(:focus){min-height:36px;height:36px;overflow:hidden;padding:7px 10px;resize:none}
+#weapon-grid .manual{margin-top:6px;padding-top:6px}
 #dps-rows td.pos{background:#76da9514}
 #dps-rows td.neg{background:#ff706618}
+@media(max-width:1040px){
+  #weapon-grid{grid-template-columns:minmax(0,1fr)}
+  #dps-result{grid-column:1;grid-row:auto;position:static}
+}
+@container (max-width:540px){
+  #weapon-grid .gear-copy{grid-template-columns:minmax(0,1fr)}
+  #weapon-grid .weapon-totals{grid-column:1;grid-row:3;text-align:left;margin-top:5px;border-top:1px dotted #5e5140;padding-top:4px}
+  #weapon-grid .gear-preview{gap:8px;padding:9px}
+  #weapon-grid .gear-art{align-self:start}
+  #weapon-grid :is(.gear-properties,.gear-lines,.weapon-totals){font-size:14px}
+}
+@container (max-width:400px){
+  #weapon-grid .gear-preview{display:grid;grid-template-columns:auto minmax(0,1fr)}
+  #weapon-grid .gear-preview[hidden]{display:none}
+  #weapon-grid .gear-copy{display:contents}
+  #weapon-grid .gear-art{grid-row:1/3}
+  #weapon-grid .item-art{width:56px;height:120px}
+  #weapon-grid .gear-art:not(:empty) ~ .gear-copy :is(.weapon-name,.gear-properties){grid-column:2}
+  #weapon-grid .weapon-totals{grid-column:1/-1}
+  #weapon-grid .gear-lines>div{padding-right:52px}
+  #weapon-grid .card-top{flex-wrap:wrap}
+}
+#weapon-grid .weapon-card{display:grid;grid-template-columns:minmax(0,1fr)}
+#weapon-grid .gear-preview:not([hidden]) + .item-text:not(:focus){grid-area:3/1;color:transparent;cursor:text}
+#weapon-grid .gear-preview:not([hidden]) + .item-text:not(:focus) + .status-line{grid-area:3/1;align-self:center;margin:0;padding:0 10px;pointer-events:none;z-index:1}
+#weapon-grid .gear-lines>div:has(.gear-tier[data-kind=I]){border-block:1px dotted #5e5140;margin-block:4px;padding-block:4px}
+#weapon-grid .gear-lines>div:has(.gear-tier[data-kind=I]) .gear-tier{top:4px}
 
 </style>
 </head>
@@ -1571,7 +1602,7 @@ function weaponPanel(slot) {
     '<div class="card-top"><span class="slot ' + slot + '">' + letter + '</span><h3 id="heading-' + slot + '">' + heading + '</h3></div>' +
     '<div class="gear-preview" hidden><div class="gear-art"></div><div class="gear-copy">' +
     '<label class="weapon-name" id="name-' + slot + '" for="item-' + slot + '"></label>' +
-    '<div class="gear-properties"></div><div class="gear-lines"></div></div></div>' +
+    '<div class="weapon-totals"></div><div class="gear-properties"></div><div class="gear-lines"></div></div></div>' +
     '<textarea class="item-text" id="item-' + slot + '" aria-label="ข้อความไอเทม ' + letter + '" aria-describedby="status-' + slot + '" spellcheck="false" maxlength="24000" placeholder="วางข้อความอาวุธไทยหรืออังกฤษ"></textarea>' +
     '<div class="card-actions"><button type="button" class="btn" id="paste-' + slot + '">' + icon("clipboard") + 'วางไอเทม</button>' +
     '<button type="button" class="btn ghost icononly" id="clear-' + slot + '" title="ล้างไอเทม ' + letter + '" aria-label="ล้างไอเทม ' + letter + '">' + icon("trash") + '</button></div>' +
@@ -1582,6 +1613,7 @@ function weaponPanel(slot) {
       ["min", "max"].map(bound => '<input class="field" name="' + id + '-' + bound + '" aria-label="' + letter + ' ' + label + ' ' + bound + '" type="number" min="0" max="1000000000" step="any" inputmode="decimal" placeholder="0">').join("")).join("") +
     '<label for="aps-' + slot + '">APS</label><input class="field" id="aps-' + slot + '" name="aps" type="number" min="0.000001" max="1000000" step="any" inputmode="decimal" required></div>' +
     '<button type="submit" class="btn">ใช้ตัวเลขนี้</button><p class="status-line" id="manual-status-' + slot + '" role="status" hidden></p></form></details>';
+  article.querySelector(".card-top").append(article.querySelector(".card-actions"));
   return article;
 }
 
@@ -1639,8 +1671,16 @@ function renderWeapons() {
     const field = byId("item-" + slot);
     const status = byId("status-" + slot);
     const error = parsed?.error || (parsed && !dps ? "ตัวเลขเกินช่วงที่คำนวณได้" : "");
-    previews.push(dps && !weapon.manual ? parseOffhandItem(weapon.text, dps) : null);
-    status.textContent = error || (weapon.manual ? "กรอกเอง · " + number(dps.aps) + " APS" : weapon.sample ? "ไอเทมตัวอย่าง · วางของคุณทับได้เลย" : dps ? number(dps.aps) + " APS · คำนวณแล้ว" : "วางข้อความเพื่อคำนวณอัตโนมัติ");
+    const preview = dps && !weapon.manual ? parseOffhandItem(weapon.text, dps) : null;
+    if (preview) {
+      preview.ranges = parsed.ranges;
+      for (const [type] of damageTypes) {
+        const value = parsed.ranges[type].reduce((sum, [min, max]) => sum + (min + max) / 2, 0);
+        preview.stats.set(type + " average hit", { value });
+      }
+    }
+    previews.push(preview);
+    status.textContent = error || (weapon.manual ? "กรอกเอง · " + number(dps.aps) + " APS" : weapon.sample ? "ไอเทมตัวอย่าง · วางของคุณทับได้เลย" : dps ? "แก้ไขหรือวางข้อความใหม่" : "วางข้อความเพื่อคำนวณอัตโนมัติ");
     status.classList.toggle("error", Boolean(error));
     field.setAttribute("aria-invalid", String(Boolean(error)));
     byId("clear-" + slot).disabled = !weapon.text && !weapon.manual;
@@ -2477,7 +2517,7 @@ function parseOffhandItem(raw, dps = getDps(parseWeapon(raw))) {
     if (/^\{.*\}$/.test(rawLine)) { header = rawLine; continue; }
     if (/^unidentified$/i.test(rawLine)) continue;
     const original = cleanOffhandLine(rawLine).replace(/\s*\((?:เสริม|รูน|อักขระ|โดยนัย|ม็อดติดตัว|ม็อดหลัก|แตกหัก|คราฟท์)\)/g, "").trim();
-    if (/^(?:item level|requires|requirements|level|str|dex|int|quality|ต้องการ|คุณภาพ|เลเวลไอเทม|ไอเทมเลเวล|เลเวล)\s*:/i.test(original)) {
+    if (/^(?:item level|requires|requirements|level|str|dex|int|quality|sockets|จำนวนรู|รู|ต้องการ|คุณภาพ|เลเวลไอเทม|ไอเทมเลเวล|เลเวล)\s*:/i.test(original)) {
       details.push(original);
       continue;
     }
@@ -2595,10 +2635,12 @@ function renderPreview(label, item, other) {
   const art = preview.querySelector(".gear-art");
   const properties = preview.querySelector(".gear-properties");
   const lines = preview.querySelector(".gear-lines");
+  const totals = preview.querySelector(".weapon-totals");
+  totals?.replaceChildren();
   art.replaceChildren();
   properties.replaceChildren();
   lines.replaceChildren();
-  label.textContent = item?.name || "";
+  label.textContent = item?.name.replaceAll(" · ", " ") || "";
   if (!item) return;
   showItemArt(art, item.name);
   const compare = other && (item.family === other.family || (item.isWeapon && other.isWeapon)) && !item.unidentified && !other.unidentified;
@@ -2608,6 +2650,7 @@ function renderPreview(label, item, other) {
     if (tier) {
       const badge = document.createElement("span");
       badge.className = "gear-tier";
+      badge.dataset.kind = tier.replace("≈", "")[0];
       badge.textContent = tier;
       const kind = tier.replace("≈", "");
       badge.title = (/^P/.test(kind) ? "Explicit · Prefix" : /^S/.test(kind) ? "Explicit · Suffix" : kind) +
@@ -2623,12 +2666,28 @@ function renderPreview(label, item, other) {
     parent.append(row);
   }
   append(properties, item.itemClass);
-  for (const [key, stat] of item.stats) {
-    if (key.endsWith(" บนไอเทม") || key === "Weapon DPS ของชิ้น") {
-      append(properties, key.split(" บนไอเทม")[0] + " " + number(stat.value) + stat.unit, [key]);
+  if (totals && item.ranges) {
+    for (const [type, title] of damageTypes) {
+      const ranges = item.ranges[type];
+      if (!ranges.length) continue;
+      const key = type + " average hit";
+      const value = ranges.map(pair => pair.map(number).join("–")).join(", ");
+      append(properties, title + " Damage: " + value, [key]);
     }
   }
-  if (item.details.length) append(properties, item.details.join(" · "));
+  for (const [key, stat] of item.stats) {
+    if (key.endsWith(" บนไอเทม") || key === "Weapon DPS ของชิ้น") {
+      const title = key.split(" บนไอเทม")[0].replace(" ของชิ้น", "");
+      const display = totals ? ({ APS: "Attacks per Second", Crit: "Critical Hit Chance" }[title] || title) : title;
+      append(totals && title.endsWith("DPS") ? totals : properties, display + ": " + number(stat.value) + stat.unit, [key]);
+    }
+  }
+  if (item.details.length) {
+    const requirements = document.createElement("div");
+    requirements.className = "gear-requirements";
+    for (const detail of item.details) append(requirements, detail);
+    properties.append(requirements);
+  }
   for (const mod of item.modRows) append(lines, mod.text, mod.keys, mod.tier);
 }
 
