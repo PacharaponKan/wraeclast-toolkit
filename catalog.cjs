@@ -1,0 +1,103 @@
+"use strict";
+const assert = require("node:assert/strict");
+
+function compileCatalogue({ bases, mods, classNames, skills, version }, previous) {
+  const referenceClasses = new Set(["One Hand Axe", "Two Hand Axe", "Claw", "Flail", "FishingRod"]);
+  const legacyNames = new Set(previous.rows.filter(row => row[7] === 4).map(row => row[0]));
+  const groups = [
+    ["weapon", "อาวุธ", ["Bow", "Crossbow", "Dagger", "One Hand Sword", "Two Hand Sword", "One Hand Mace", "Two Hand Mace", "One Hand Axe", "Two Hand Axe", "Flail", "Claw", "Spear", "Warstaff", "TrapTool", "Talisman", "Wand", "Staff", "Sceptre", "FishingRod"]],
+    ["offhand", "มือรอง", ["Quiver", "Focus", "Buckler", "CrestShield", "TowerShield", "Targe"]],
+    ["armour", "เกราะ", ["Helmet", "Body Armour", "Gloves", "Boots"]],
+    ["jewellery", "เครื่องประดับ", ["Amulet", "Ring", "Belt"]],
+    ["flask", "Flask / Charm", ["LifeFlask", "ManaFlask", "UtilityFlask"]],
+    ["socket", "Jewel / Relic", ["Jewel", "Relic", "SanctumSpecialRelic"]]
+  ];
+  const displayNames = { Warstaff: "Quarterstaves", UtilityFlask: "Charms", TrapTool: "Traps" };
+  const classIndex = new Map();
+  const classes = [];
+  for (const [group, , keys] of groups) {
+    for (const key of keys) {
+      const name = displayNames[key] || classNames[key]?.name;
+      assert.ok(name, "Missing RePoE class " + key);
+      classIndex.set(key, classes.length);
+      classes.push([name, group, referenceClasses.has(key)]);
+    }
+  }
+  const num = value => Number(value.toFixed(2));
+  const range = (min, max) => min === max ? String(min) : min + "–" + max;
+  const gameText = text => text.replace(/\[([^|\[\]]+)(?:\|([^\[\]]+))?\]/g, (_, key, label) => label || key);
+  const gemName = id => skills[id]?.base_item?.display_name || bases[id]?.name ||
+    skills[id.replace("/Gems/", "/Gem/")]?.base_item?.display_name ||
+    bases[id.replace("/Gems/", "/Gem/")]?.name;
+  function baseDetails(item) {
+    const p = item.properties;
+    const hints = [];
+    const buffs = [];
+    const implicitStats = item.implicits.flatMap(id => mods[id]?.stats || []);
+    const converted = implicitStats.find(stat => /hidden_%_base_damage_is_/.test(stat.id) && stat.min > 0);
+    if (p.physical_damage_min != null && p.physical_damage_max != null) {
+      const damage = converted ? "Base Damage" : "Physical";
+      hints.push(damage + " " + range(p.physical_damage_min, p.physical_damage_max));
+    }
+    if (p.attack_time > 0) {
+      hints.push(num(1000 / p.attack_time) + " APS");
+      if (p.physical_damage_min != null && !converted && item.item_class !== "TrapTool") {
+        hints.push(num((p.physical_damage_min + p.physical_damage_max) * 500 / p.attack_time) + " base pDPS");
+      }
+    }
+    if (p.critical_strike_chance > 0) hints.push(num(p.critical_strike_chance / 100) + "% Crit");
+    for (const [key, name] of [["armour", "Armour"], ["evasion", "Evasion"], ["energy_shield", "ES"], ["ward", "Ward"]]) {
+      if (p[key]) hints.push(name + " " + range(p[key].min, p[key].max));
+    }
+    if (p.block) hints.push(p.block + "% Block");
+    if (p.life_per_use) hints.push("Life +" + p.life_per_use);
+    if (p.mana_per_use) hints.push("Mana +" + p.mana_per_use);
+    if (p.charges_max && p.charges_per_use) hints.push(p.charges_per_use + "/" + p.charges_max + " Charges");
+    if (p.duration && (p.life_per_use || p.mana_per_use || item.item_class === "UtilityFlask")) hints.push(num(p.duration / 10) + " s");
+    if (item.item_class === "Relic" || item.item_class === "SanctumSpecialRelic") {
+      hints.push(item.inventory_width + "×" + item.inventory_height + " ช่อง");
+    }
+    for (const id of item.implicits) {
+      const mod = mods[id];
+      if (mod?.text) buffs.push(gameText(mod.text));
+      if (id === "TrapImplicitDisplayShrapnelTrap1") buffs.push("Grants Shrapnel Trap");
+      for (const gem of mod?.grants_skill_gems || []) {
+        const name = typeof gem === "string" ? gemName(gem) : null;
+        if (name) buffs.push("Grants " + name);
+      }
+    }
+    for (const id of item.skills_granted || []) {
+      const skill = gemName(id);
+      if (skill) buffs.push("Grants " + skill);
+    }
+    if (converted) buffs.push(converted.min + "% Base Damage as " + converted.id.split("_").at(-1).replace(/^./, c => c.toUpperCase()));
+    if (item.item_class === "Sceptre") hints.push("100 Spirit");
+    if (item.item_class === "Targe" && !buffs.some(buff => buff.includes("Parry"))) buffs.push("Grants Parry");
+    if (item.item_class === "SanctumSpecialRelic") {
+      const type = item.tags.find(tag => /^(str|dex|int)_special_relic$/.test(tag));
+      if (type) hints.push(type.slice(0, 3).toUpperCase());
+    }
+    return [hints.join(" · "), [...new Set(buffs)].join("\n")];
+  }
+  const rows = [];
+  for (const [id, item] of Object.entries(bases)) {
+    if (!classIndex.has(item.item_class) || !["released", "unique_only"].includes(item.release_state)) continue;
+    const req = item.requirements;
+    const flag = referenceClasses.has(item.item_class) ? 3 : legacyNames.has(item.name) ? 4 :
+      item.release_state === "unique_only" ? 2 : item.tags.includes("runeforged") ? 1 : 0;
+    const detail = baseDetails(item);
+    rows.push([
+      item.name, classIndex.get(item.item_class), req?.level ?? null, item.drop_level,
+      [req?.strength ? req.strength + " STR" : "", req?.dexterity ? req.dexterity + " DEX" : "", req?.intelligence ? req.intelligence + " INT" : ""].filter(Boolean).join(" · "),
+      detail[0], detail[1], flag
+    ]);
+    assert.ok(item.name && Number.isInteger(item.drop_level), id);
+  }
+  for (const [i, group] of classes.entries()) {
+    assert.ok(rows.some(row => row[1] === i), "Missing item class " + group[0]);
+  }
+  assert.ok(rows.length >= previous.rows.length * .75, "Source returned an incomplete catalogue.");
+  return { version, groups: groups.map(([key, label]) => [key, label]), classes, rows };
+}
+
+module.exports = { compileCatalogue };
