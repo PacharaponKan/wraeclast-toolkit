@@ -1651,7 +1651,7 @@ function renderWeapons() {
     const suffix = key === "crit" ? "%" : "";
     return '<tr><th scope="row"' + (["fire", "cold", "lightning", "chaos"].includes(key) ? ' class="' + key + '"' : '') + '>' + label + '</th><td>' +
       (left == null ? "—" : number(left) + suffix) + '</td><td>' + (right == null ? "—" : number(right) + suffix) +
-      '</td><td class="' + tone + '">' + (diff === null ? "—" : signed(diff) + (suffix ? " pp" : "")) + '</td></tr>';
+      '</td><td class="' + tone + '">' + (diff === null ? "—" : signed(diff) + (suffix ? "%" : "")) + '</td></tr>';
   }).join("");
 }
 
@@ -2698,7 +2698,7 @@ function openOffhand() {
         rightCell.className = delta > 0 ? "pos" : "neg";
       }
       const difference = row.insertCell();
-      difference.textContent = known ? signed(delta) + (unit === "%" ? " pp" : (a || b).range ? " avg" : "") : "—";
+      difference.textContent = known ? signed(delta) + (unit === "%" ? "%" : (a || b).range ? " avg" : "") : "—";
       difference.className = known && delta > 0 ? "pos" : known && delta < 0 ? "neg" : "";
     }
     byId("offhand-table").hidden = metricNames.length === 0;
@@ -2753,7 +2753,7 @@ function openOffhand() {
     byId("offhand-mods").hidden = !ready;
     byId("offhand-unidentified").hidden = !(a?.unidentified || b?.unidentified);
     byId("offhand-advice").hidden = !ready;
-    byId("offhand-summary").textContent = ready ? "ผลต่างเป็น B เทียบกับ A · pp คือจุดเปอร์เซ็นต์ · avg คือค่าเฉลี่ย" :
+    byId("offhand-summary").textContent = ready ? "ผลต่างเป็น B เทียบกับ A · avg คือค่าเฉลี่ย" :
       "วางของเดิมใน A และของใหม่ใน B";
     if (!ready) {
       byId("offhand-table").hidden = true;
