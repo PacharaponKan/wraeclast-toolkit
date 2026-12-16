@@ -40,11 +40,16 @@ function compileAffixes(bases, mods, classIndex) {
   return { rules, profiles, byBase };
 }
 
-function compileSockets(skills,bases) {
+function compileSockets(skills,bases,details) {
   const gems = new Map();
+  const placeholder = /\b(?:DNT|UNUSED)\b|^(?:Removed Skill|Coming Soon)$/i;
+  const byName = new Map();
+  for (const {active_skill: skill} of Object.values(details)) {
+    if (skill?.description && !placeholder.test(skill.description)) byName.set(skill.display_name,skill.description);
+  }
   for (const [id, s] of Object.entries(skills)) {
     const name = s.base_item?.display_name;
-    if (!name || /^(?:\[DNT\]|Removed Skill$)/i.test(name) || s.base_item.release_state !== "released" || gems.has(name)) continue;
+    if (!name || placeholder.test(name) || s.base_item.release_state !== "released" || gems.has(name)) continue;
     const support = s.gem_type === "support";
     const kind = /Ascendancy/.test(id) ? "Ascendancy Skill" :
       !s.crafting_types?.length ? "Item Skill" :
@@ -52,13 +57,19 @@ function compileSockets(skills,bases) {
       s.crafting_types.join(" / ") + " Skill";
     const file = s.icon_dds_file?.startsWith("Art/") ? s.icon_dds_file : bases[id]?.visual_identity?.dds_file;
     const icon = file?.replace(/\.dds$/i,"");
+    const descriptions = (s.grants_skills||[]).map(k=>details[k]?.active_skill).filter(Boolean);
+    if (placeholder.test(s.support_text||descriptions[0]?.description||"")) continue;
+    const text = [s.support_text,descriptions.find(x=>x.display_name===name)?.description,
+      byName.get(name),...descriptions.map(x=>x.description)].find(t=>t?.trim()&&!placeholder.test(t))||"";
+    const clean = text.replace(/\[([^\[\]]+)\]/g,(_,label)=>label.split("|").pop()).trim();
     gems.set(name,[name,s.color,support ? "" : kind,icon||"",support ? [] :
-      (s.recommended_supports||[]).map(key=>skills[key]?.base_item?.display_name).filter(Boolean),(s.tags||[]).join(" ").replaceAll("_"," ")]);
+      (s.recommended_supports||[]).map(key=>skills[key]?.base_item?.display_name).filter(Boolean),(s.tags||[]).join(" ").replaceAll("_"," "),clean]);
   }
+  for(const gem of gems.values()) gem[4]=gem[4].filter(n=>gems.has(n));
   return [...gems.values()].sort((a,b)=>a[0].localeCompare(b[0]));
 }
 
-function compileCatalogue({ bases, mods, classNames, skills, uniques, augments, version }, previous) {
+function compileCatalogue({ bases, mods, classNames, skills, details, uniques, augments, version }, previous) {
   const referenceClasses = new Set(["One Hand Axe", "Two Hand Axe", "Claw", "Flail", "FishingRod"]);
   const legacyNames = new Set(previous.rows.filter(row => row[7] === 4).map(row => row[0]));
   const groups = [
@@ -175,7 +186,7 @@ function compileCatalogue({ bases, mods, classNames, skills, uniques, augments, 
     runes.push([base.name, path.slice("Art/2DItems/".length, -4), effects]);
   }
   assert.ok(runes.some(([name]) => name === "Desert Rune"), "Missing rune data");
-  return { version, sockets: compileSockets(skills,bases), groups: groups.map(([key, label]) => [key, label]), classes, rows, art, affixes, runes };
+  return { version, sockets: compileSockets(skills,bases,details), groups: groups.map(([key, label]) => [key, label]), classes, rows, art, affixes, runes };
 }
 
 module.exports = { compileCatalogue, compileSockets };
