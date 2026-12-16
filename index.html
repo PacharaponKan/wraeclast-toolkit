@@ -873,8 +873,8 @@ footer{margin-top:11px}
 .hero[data-view=offhand] .ascii-contours{display:block;color:#c4a487}
 .hero[data-view=offhand]{min-height:126px}
 .hero[data-view=offhand] h1{max-width:none;font-size:clamp(29px,3.65vw,55px)}
-.offhand-pair,.offhand-mod-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
-.offhand-pair .weapon-card{align-self:stretch}
+.offhand-pair,.offhand-mod-grid,#weapon-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.offhand-pair .weapon-card,#weapon-grid .weapon-card{align-self:stretch}
 .offhand-pair .weapon-name{white-space:normal}
 .offhand-pair .item-text{height:135px}
 .offhand-examples{width:auto;min-height:var(--control);padding-block:6px;font-size:13px}
@@ -921,23 +921,19 @@ footer{margin-top:11px}
 .gear-preview .pos,.offhand-table td.pos{background:#76da9514;color:#9fe3aa!important}
 .gear-preview .neg,.offhand-table td.neg{background:#ff706618;color:#ffa19a!important}
 .gear-preview:not([hidden]) + .item-text:not(:focus){height:44px}
-@media(max-width:760px){.offhand-pair{grid-template-columns:minmax(0,1fr)}.gear-preview{padding:10px;gap:9px}.gear-art .item-art{height:88px}}
+@media(max-width:760px){.offhand-pair,#weapon-grid{grid-template-columns:minmax(0,1fr)}.gear-preview{padding:10px;gap:9px}.gear-art .item-art{height:88px}}
 .gear-lines>div{position:relative;padding-right:68px;min-height:23px}
 .gear-lines>div:is(.pos,.neg){padding-right:68px}
 .gear-tier{position:absolute;right:5px;top:2px;color:#f0cd99;font:600 13px/20px system-ui;font-variant-numeric:tabular-nums}
 .gear-key{font-size:13px;color:#cbbda9;margin:8px 0 12px;line-height:1.65}
-#weapon-grid{grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
-#weapon-grid .weapon-card{min-width:0;grid-column:1;container-type:inline-size;padding:12px 15px}
-#dps-result{grid-column:1;scroll-margin-top:16px}
+#weapon-grid .weapon-card{min-width:0;align-content:start;container-type:inline-size;padding:12px 15px}
+#dps-result{grid-column:1/-1;scroll-margin-top:16px}
 #view-dps .compact-jump{display:inline-flex}
 @media(min-width:940px){
   #dps-result{display:grid;grid-template-columns:minmax(260px,34%) minmax(0,1fr);column-gap:32px;grid-template-rows:auto auto 1fr}
   #dps-result .result-table{grid-area:1/2/4/3;align-self:start}
   #dps-result .result-bars{align-self:start}
   #dps-result :is(td,th){padding:6px 8px}
-  #weapon-grid .gear-preview{gap:24px;padding:18px}
-  #weapon-grid .gear-art{flex-basis:18%}
-  #weapon-grid :is(.gear-properties,.gear-lines,.weapon-totals){line-height:1.6}
 }
 #weapon-grid .card-actions{margin:0 0 0 auto}
 #weapon-grid .card-top{border:0;padding:0;margin-bottom:8px}
