@@ -2530,14 +2530,17 @@ function inspectAffix(header, raw, line, pool) {
   const values = line.match(/\d+(?:\.\d+)?/g)?.map(Number) || [];
   const shape = line.toLowerCase().replace(/\d+(?:\.\d+)?/g, "#");
   const candidates = [];
+  const hybrids = [];
   for (const [index, rank] of pool) {
     const [name, type, template] = gearAffixes.rules[index];
     if (kind && type !== kind) continue;
     if (affixName && name?.toLowerCase() !== affixName) continue;
-    if (!affixName && !tier && template.includes("\n")) continue;
+    const hybrid = template.includes("\n") && !header;
+    if (!affixName && !tier && !hybrid && template.includes("\n")) continue;
     if (!affixName && tier && Number(tier) !== rank) continue;
     let rolls = [];
-    for (const part of template.split("\n")) {
+    const parts = template.split("\n");
+    for (const [position, part] of parts.entries()) {
       if (!values.length) break;
       const ranges = [];
       const pattern = part.toLowerCase().replace(/\((\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)\)|\d+(?:\.\d+)?/g,
@@ -2547,9 +2550,10 @@ function inspectAffix(header, raw, line, pool) {
         });
       if (pattern !== shape || values.length !== ranges.length || values.some((n, i) => n < ranges[i][0] || n > ranges[i][1])) continue;
       rolls = ranges.map(([min, max], i) => ({ value: values[i], min, max }));
+      if (hybrid) hybrids.push({ index, position, size: parts.length, type, rank, rolls });
       break;
     }
-    if (rolls.length || affixName) candidates.push({type, rank, rolls});
+    if (!hybrid && (rolls.length || affixName)) candidates.push({type, rank, rolls});
   }
   const candidate = candidates.length === 1 ? candidates[0] : null;
   const types = new Set(candidates.map(candidate => candidate.type));
@@ -2559,7 +2563,36 @@ function inspectAffix(header, raw, line, pool) {
     .filter(roll => roll.min <= roll.value && roll.value <= roll.max);
   const label = tier ? (type || "T") + tier : candidate?.rank ? "≈" + type + candidate.rank :
     type || (/explicit|เอ็กซ์พลิซิต/i.test(source) ? "Explicit" : "");
-  return { tier: label, type, inferred: !kind, rolls: direct.length ? direct : candidate?.rolls || [], estimated: !direct.length };
+  return { tier: label, type, hybrids, inferred: !kind, rolls: direct.length ? direct : candidate?.rolls || [], estimated: !direct.length };
+}
+
+// Trade exports can separate the lines of one modifier. Keep ambiguous matches unresolved.
+function groupHybridAffixes(rows) {
+  const rules = new Map();
+  for (const row of rows) {
+    for (const hit of row.hybrids || []) {
+      if (!rules.has(hit.index)) rules.set(hit.index, []);
+      rules.get(hit.index).push({ row, hit });
+    }
+  }
+  const matches = [...rules.values()].filter(parts =>
+    parts.length === parts[0].hit.size &&
+    new Set(parts.map(p => p.hit.position)).size === parts.length &&
+    parts.some(p => !p.row.type));
+  const seen = new Set(), conflicts = new Set();
+  for (const { row } of matches.flat()) {
+    if (seen.has(row)) conflicts.add(row);
+    seen.add(row);
+  }
+  for (const parts of matches) {
+    if (parts.some(p => conflicts.has(p.row))) continue;
+    for (const { row, hit } of parts) {
+      row.group = parts[0].row.group;
+      row.type = hit.type;
+      row.tier = "≈" + hit.type + hit.rank;
+      if (row.estimated) row.rolls = hit.rolls;
+    }
+  }
 }
 
 function countAffixes(rarity, itemClass, rows, lines, unidentified) {
@@ -2834,7 +2867,7 @@ function parseOffhandItem(raw, dps = getDps(parseWeapon(raw))) {
     currentMod = null;
     if (/^-{4,}$/.test(rawLine)) { header = ""; continue; }
     if (/^\{.*\}$/.test(rawLine)) { header = rawLine; group++; runeHeaderUsed = false; continue; }
-    if (/^unidentified$/i.test(rawLine)) continue;
+    if (/^unidentified$/i.test(rawLine) || /^(?:note|price|buyout|หมายเหตุ|ราคา)\s*[:：]|^~(?:b\/o|price)\s/i.test(rawLine)) continue;
     const original = cleanOffhandLine(rawLine).replace(/\s*\((?:เสริม|รูน|อักขระ|โดยนัย|ม็อดติดตัว|ม็อดหลัก|แตกหัก|คราฟท์)\)/g, "").trim();
     const sockets = /^(?:sockets?|จำนวนรู|รู|รูใส่ของ)\s*:\s*(.*)$/i.exec(original);
     if (sockets) {
@@ -2912,6 +2945,7 @@ function parseOffhandItem(raw, dps = getDps(parseWeapon(raw))) {
     }
   }
 
+  groupHybridAffixes(modRows);
   currentMod = null;
   for (const [type, pair] of flats) add("Added " + type + " / hit", pair[0] / 2 + pair[1] / 2, "", { range: pair });
   if (dps) {
