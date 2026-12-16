@@ -1,7 +1,7 @@
 "use strict";
 const assert = require("node:assert/strict");
 
-function compileCatalogue({ bases, mods, classNames, skills, version }, previous) {
+function compileCatalogue({ bases, mods, classNames, skills, uniques, version }, previous) {
   const referenceClasses = new Set(["One Hand Axe", "Two Hand Axe", "Claw", "Flail", "FishingRod"]);
   const legacyNames = new Set(previous.rows.filter(row => row[7] === 4).map(row => row[0]));
   const groups = [
@@ -97,7 +97,17 @@ function compileCatalogue({ bases, mods, classNames, skills, version }, previous
     assert.ok(rows.some(row => row[1] === i), "Missing item class " + group[0]);
   }
   assert.ok(rows.length >= previous.rows.length * .75, "Source returned an incomplete catalogue.");
-  return { version, groups: groups.map(([key, label]) => [key, label]), classes, rows };
+  const art = Object.create(null);
+  for (const item of [...Object.values(bases), ...Object.values(uniques)]) {
+    if (!classIndex.has(item.item_class) || item.is_alternate_art || !item.name) continue;
+    if (item.release_state && !["released", "unique_only"].includes(item.release_state)) continue;
+    const path = item.visual_identity?.dds_file;
+    if (path?.startsWith("Art/2DItems/") && /\.dds$/i.test(path)) {
+      art[item.name] = path.slice("Art/2DItems/".length, -4);
+    }
+  }
+  assert.ok(art["Recurve Bow"] && art.Astramentis, "Missing item artwork");
+  return { version, groups: groups.map(([key, label]) => [key, label]), classes, rows, art };
 }
 
 module.exports = { compileCatalogue };

@@ -50,10 +50,10 @@ async function refresh(file) {
   const version = (await request(source + "exported-version.txt")).trim();
   assert.match(version, /^\d+(?:\.\d+){2,}$/);
   assert.ok(compareVersions(version, previous.version) >= 0, "Upstream version moved backwards.");
-  const files = ["base_items", "mods", "item_classes", "skill_gems"];
-  const [bases, mods, classNames, skills] = await Promise.all(files.map(async name =>
+  const files = ["base_items", "mods", "item_classes", "skill_gems", "uniques"];
+  const [bases, mods, classNames, skills, uniques] = await Promise.all(files.map(async name =>
     JSON.parse(await request(source + "data/" + name + ".json"))));
-  const catalogue = compileCatalogue({ bases, mods, classNames, skills, version }, previous);
+  const catalogue = compileCatalogue({ bases, mods, classNames, skills, uniques, version }, previous);
   const payload = JSON.stringify(catalogue).replaceAll("<", "\\u003c");
   const nextHtml = previousHtml.replace(tag, (_, start, content, end) => start + payload + end);
   await fs.writeFile(file + ".tmp", nextHtml, "utf8");
