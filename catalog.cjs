@@ -40,6 +40,23 @@ function compileAffixes(bases, mods, classIndex) {
   return { rules, profiles, byBase };
 }
 
+function compileSockets(skills) {
+  const gems = new Map();
+  for (const [id, s] of Object.entries(skills)) {
+    const name = s.base_item?.display_name;
+    if (!name || s.base_item.release_state !== "released" || gems.has(name)) continue;
+    const support = s.gem_type === "support";
+    const kind = /Ascendancy/.test(id) ? "Ascendancy Skill" :
+      !s.crafting_types?.length ? "Item Skill" :
+      s.tags?.includes("persistent") ? s.crafting_types.join(" / ") + " Spirit Skill" :
+      s.crafting_types.join(" / ") + " Skill";
+    const icon = !support && s.icon_dds_file?.replace(/^Art\/2DArt\/SkillIcons\//,"").replace(/\.dds$/i,"");
+    gems.set(name,[name,s.color,support ? "" : kind,icon||"",support ? [] :
+      (s.recommended_supports||[]).map(key=>skills[key]?.base_item?.display_name).filter(Boolean)]);
+  }
+  return [...gems.values()].sort((a,b)=>a[0].localeCompare(b[0]));
+}
+
 function compileCatalogue({ bases, mods, classNames, skills, uniques, augments, version }, previous) {
   const referenceClasses = new Set(["One Hand Axe", "Two Hand Axe", "Claw", "Flail", "FishingRod"]);
   const legacyNames = new Set(previous.rows.filter(row => row[7] === 4).map(row => row[0]));
@@ -157,7 +174,7 @@ function compileCatalogue({ bases, mods, classNames, skills, uniques, augments, 
     runes.push([base.name, path.slice("Art/2DItems/".length, -4), effects]);
   }
   assert.ok(runes.some(([name]) => name === "Desert Rune"), "Missing rune data");
-  return { version, groups: groups.map(([key, label]) => [key, label]), classes, rows, art, affixes, runes };
+  return { version, sockets: compileSockets(skills), groups: groups.map(([key, label]) => [key, label]), classes, rows, art, affixes, runes };
 }
 
-module.exports = { compileCatalogue };
+module.exports = { compileCatalogue, compileSockets };
