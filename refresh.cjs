@@ -2,8 +2,11 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const assert = require("node:assert/strict");
+const { execFile } = require("node:child_process");
+const { promisify } = require("node:util");
 const { compileCatalogue } = require("./catalog.cjs");
 
+const runGit = promisify(execFile);
 const tag = /(<script type="application\/json" id="base-data">)([\s\S]*?)(<\/script>)/;
 
 async function request(url) {
@@ -38,9 +41,12 @@ async function refresh(file) {
   const match = tag.exec(previousHtml);
   assert.ok(match, "The HTML file has no embedded Base Items catalogue.");
   const previous = JSON.parse(match[2]);
-  const head = JSON.parse(await request("https://api.github.com/repos/repoe-fork/poe2/commits/master"));
-  assert.match(head.sha, /^[a-f0-9]{40}$/);
-  const source = "https://raw.githubusercontent.com/repoe-fork/poe2/" + head.sha + "/";
+  const { stdout } = await runGit("git", [
+    "ls-remote", "--exit-code", "https://github.com/repoe-fork/poe2.git", "refs/heads/master"
+  ], { timeout: 25000 });
+  const [commit] = stdout.trim().split("\t");
+  assert.match(commit, /^[a-f0-9]{40}$/);
+  const source = "https://raw.githubusercontent.com/repoe-fork/poe2/" + commit + "/";
   const version = (await request(source + "exported-version.txt")).trim();
   assert.match(version, /^\d+(?:\.\d+){2,}$/);
   assert.ok(compareVersions(version, previous.version) >= 0, "Upstream version moved backwards.");
