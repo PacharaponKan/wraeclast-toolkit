@@ -981,12 +981,18 @@ footer{margin-top:11px}
 :is(#weapon-grid,.offhand-pair) .gear-preview:not([hidden]) + .item-text:not(:focus) + .status-line{grid-area:3/1;align-self:center;margin:0;padding:0 10px;pointer-events:none;z-index:1}
 #weapon-grid .gear-lines>div:has(.gear-tier[data-kind=I]){border-block:1px dotted #5e5140;margin-block:4px;padding-block:4px}
 #weapon-grid .gear-lines>div:has(.gear-tier[data-kind=I]) .gear-tier{top:4px}
-.gear-art:has(.item-sockets){width:clamp(62px,7vw,100px);flex-shrink:0}
-.item-sockets{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin-top:7px}
-.item-socket{display:grid;place-items:center;width:29px;height:29px;border-radius:50%;border:2px solid #91816b;box-shadow:0 0 0 1px #30251e,inset 0 3px 6px #000,0 1px 2px #000;background:radial-gradient(circle,#08090a 45%,#362e25 65%,#12110e 70%)}
-.item-socket.occupied{background:radial-gradient(circle,#b8dbfa 5%,#416e90 30%,#152637 60%,#07090d 70%);border-color:#aa9370}
-.item-socket img{width:25px;height:25px;object-fit:contain;border-radius:50%;background:#100f0e}
-@container (max-width:400px){#weapon-grid .gear-art:has(.item-sockets){width:60px}}
+.gear-art:has(.item-sockets){width:clamp(84px,7vw,100px);flex-shrink:0}
+.item-sockets{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:7px}
+.item-socket{position:relative;display:grid;place-items:center;overflow:hidden;width:38px;height:38px;border-radius:50%;border:2px solid #90795d;box-shadow:0 0 0 1px #070709,inset 0 0 0 2px #403831,0 2px 4px #000;background:radial-gradient(circle,#08090a 47%,#302b28 69%,#12110e 70%)}
+.item-socket.occupied{background:#132137;border-color:#bda078}
+.item-socket.occupied:not(:has(img))::before{content:"?";color:#cce7ff;font:bold 17px system-ui}
+.item-socket img{display:block;width:34px;height:34px;object-fit:contain}
+.item-socket .rune-face{transform:translate(3px,3px) rotate(-70deg) scaleY(1.34) rotate(45deg) scale(1.32);transform-origin:46% 45%}
+.item-socket::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 2px #292521,inset 0 0 0 3px #746552,inset 0 0 6px 3px #000}
+@container (max-width:400px){
+  #weapon-grid .gear-art:has(.item-sockets){width:78px}
+  .item-sockets{gap:2px}
+}
 
 </style>
 </head>
@@ -2493,25 +2499,62 @@ function affixLabel(header, raw, line, pool) {
 }
 
 let socketCatalogue;
+function resolveSocketMod(effect, available) {
+  const matches = socketCatalogue.filter(([name, , effects]) =>
+    effect.name ? name.toLowerCase() === effect.name : effects.includes(effect.text));
+  if (matches.length === 1) return matches;
+  // The clipboard can combine several identical stat lines into one total.
+  const total = /^(\+?)(\d+)(%? [^\d]+)$/.exec(effect.text);
+  if (!total || available < 2 || matches.length) return [null];
+  const options = [];
+  for (const rune of socketCatalogue) {
+    if (effect.name && rune[0].toLowerCase() !== effect.name) continue;
+    for (const text of new Set(rune[2])) {
+      const part = /^(\+?)(\d+)(%? [^\d]+)$/.exec(text);
+      if (part && part[1] === total[1] && part[3] === total[3] && Number(part[2]) > 0) {
+        options.push({ rune, value: Number(part[2]) });
+      }
+    }
+  }
+  const solutions = [];
+  function search(start, remaining, selected) {
+    if (!remaining) { solutions.push(selected); return; }
+    if (selected.length >= available || solutions.length > 1) return;
+    for (let i = start; i < options.length; i++) {
+      const { rune, value } = options[i];
+      if (value <= remaining) search(i, remaining - value, [...selected, rune]);
+    }
+  }
+  search(0, Number(total[2]), []);
+  if (solutions.length === 1) return solutions[0];
+  // With two sockets and no single match, both are occupied even if tiers vary.
+  return available === 2 && solutions.length > 1 ? [null, null] : [null];
+}
+
 function renderSockets(art, item) {
   if (!item.socketCount) return;
   socketCatalogue ??= JSON.parse(byId("base-data").textContent).runes;
   const group = document.createElement("div");
   group.className = "item-sockets";
+  const filled = [];
+  for (const [i, effect] of item.socketMods.entries()) {
+    if (filled.length >= item.socketCount) break;
+    const reserved = item.socketMods.length - i - 1;
+    filled.push(...resolveSocketMod(effect, item.socketCount - filled.length - reserved));
+  }
   for (let index = 0; index < item.socketCount; index++) {
     const slot = document.createElement("span");
     slot.className = "item-socket";
-    const effect = item.socketMods[index];
+    const rune = filled[index];
     let description = "รูว่าง";
-    if (effect) {
+    if (index < filled.length) {
       slot.classList.add("occupied");
-      const matches = socketCatalogue.filter(([name, , effects]) =>
-        effect.name ? name.toLowerCase() === effect.name : effects.includes(effect.text));
       description = "มีรูน · ไม่ทราบชนิด";
-      if (matches.length === 1) {
-        const [name, path] = matches[0];
+      if (rune) {
+        const [name, path] = rune;
         description = name;
         const image = document.createElement("img");
+        if (path.startsWith("Currency/Runes/")) image.className = "rune-face";
         image.alt = "";
         image.referrerPolicy = "no-referrer";
         image.onerror = () => image.remove();
