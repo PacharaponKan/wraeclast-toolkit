@@ -935,7 +935,7 @@ footer{margin-top:11px}
   #dps-result .result-bars{align-self:start}
   #dps-result :is(td,th){padding:6px 8px}
 }
-#weapon-grid .card-actions{margin:0 0 0 auto}
+:is(#weapon-grid,.offhand-pair) .card-actions{margin:0 0 0 auto}
 #weapon-grid .card-top{border:0;padding:0;margin-bottom:8px}
 #weapon-grid .gear-preview{background:radial-gradient(ellipse at 12% 35%,#30261b70,transparent 52%),#111213;border:1px solid #483d30;gap:14px;padding:12px;margin-bottom:8px}
 #weapon-grid .gear-art{align-self:center;flex:0 0 21%}
@@ -953,7 +953,7 @@ footer{margin-top:11px}
 .gear-tier[data-kind=P]{color:#ffa088}
 .gear-tier[data-kind=S]{color:#83c6ff}
 #weapon-grid .gear-tier{top:0;right:2px}
-#weapon-grid .gear-preview:not([hidden]) + .item-text:not(:focus){min-height:36px;height:36px;overflow:hidden;padding:7px 10px;resize:none}
+:is(#weapon-grid,.offhand-pair) .gear-preview:not([hidden]) + .item-text:not(:focus){min-height:36px;height:36px;overflow:hidden;padding:7px 10px;resize:none}
 #weapon-grid .manual{margin-top:6px;padding-top:6px}
 #dps-rows td.pos{background:#76da9514}
 #dps-rows td.neg{background:#ff706618}
@@ -975,9 +975,10 @@ footer{margin-top:11px}
   #weapon-grid .gear-lines>div{padding-right:52px}
   #weapon-grid .card-top{flex-wrap:wrap}
 }
-#weapon-grid .weapon-card{display:grid;grid-template-columns:minmax(0,1fr)}
-#weapon-grid .gear-preview:not([hidden]) + .item-text:not(:focus){grid-area:3/1;color:transparent;cursor:text}
-#weapon-grid .gear-preview:not([hidden]) + .item-text:not(:focus) + .status-line{grid-area:3/1;align-self:center;margin:0;padding:0 10px;pointer-events:none;z-index:1}
+:is(#weapon-grid,.offhand-pair) .weapon-card{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;min-width:0}
+.offhand-pair .card-top{flex-wrap:wrap}
+:is(#weapon-grid,.offhand-pair) .gear-preview:not([hidden]) + .item-text:not(:focus){grid-area:3/1;color:transparent;cursor:text}
+:is(#weapon-grid,.offhand-pair) .gear-preview:not([hidden]) + .item-text:not(:focus) + .status-line{grid-area:3/1;align-self:center;margin:0;padding:0 10px;pointer-events:none;z-index:1}
 #weapon-grid .gear-lines>div:has(.gear-tier[data-kind=I]){border-block:1px dotted #5e5140;margin-block:4px;padding-block:4px}
 #weapon-grid .gear-lines>div:has(.gear-tier[data-kind=I]) .gear-tier{top:4px}
 
@@ -2728,6 +2729,7 @@ function openOffhand() {
       '<div class="card-actions"><button class="btn" type="button" id="offhand-paste-' + id + '">' + icon("clipboard") +
       'วางไอเทม</button><button class="btn ghost icononly" type="button" id="offhand-clear-' + id + '" aria-label="ล้างไอเทม ' + letter + '">' +
       icon("trash") + '</button></div><p class="status-line" id="offhand-status-' + id + '" role="status"></p>';
+    card.querySelector(".card-top").append(card.querySelector(".card-actions"));
     pair.append(card);
   }
   const fields = ids.map(id => byId("offhand-item-" + id));
@@ -2824,7 +2826,8 @@ function openOffhand() {
       const id = ids[index];
       const warning = Boolean(field.value.trim() && !item);
       const status = byId("offhand-status-" + id);
-      status.textContent = item ? item.itemClass + (isDemo ? " · ตัวอย่าง" : "") :
+      const sample = Object.values(offhandExamples).some(pair => pair[index] === field.value);
+      status.textContent = item ? (sample ? "ไอเทมตัวอย่าง · วางของคุณทับได้เลย" : "แก้ไขหรือวางข้อความใหม่") :
         warning ? "คัดลอกไอเทมทั้งชิ้นให้มีประเภทและระดับความหายาก" : "รอข้อความไอเทม";
       status.classList.toggle("error", warning);
       field.setAttribute("aria-invalid", String(warning));
@@ -2863,6 +2866,16 @@ function openOffhand() {
 
   for (const [index, input] of fields.entries()) {
     const id = ids[index];
+    input.addEventListener("paste", event => {
+      if (!Object.values(offhandExamples).some(pair => pair[index] === input.value)) return;
+      const text = event.clipboardData?.getData("text/plain");
+      if (!text?.trim()) return;
+      event.preventDefault();
+      input.value = text.slice(0, input.maxLength);
+      isDemo = false;
+      update();
+      input.blur();
+    });
     input.addEventListener("input", () => { isDemo = false; update(); });
     byId("offhand-clear-" + id).addEventListener("click", () => { input.value = ""; isDemo = false; update(); input.focus(); });
     byId("offhand-paste-" + id).addEventListener("click", async () => {
