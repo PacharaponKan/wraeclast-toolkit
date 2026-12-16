@@ -40,7 +40,7 @@ function compileAffixes(bases, mods, classIndex) {
   return { rules, profiles, byBase };
 }
 
-function compileCatalogue({ bases, mods, classNames, skills, uniques, version }, previous) {
+function compileCatalogue({ bases, mods, classNames, skills, uniques, augments, version }, previous) {
   const referenceClasses = new Set(["One Hand Axe", "Two Hand Axe", "Claw", "Flail", "FishingRod"]);
   const legacyNames = new Set(previous.rows.filter(row => row[7] === 4).map(row => row[0]));
   const groups = [
@@ -147,7 +147,17 @@ function compileCatalogue({ bases, mods, classNames, skills, uniques, version },
   }
   assert.ok(art["Recurve Bow"] && art.Astramentis, "Missing item artwork");
   const affixes = compileAffixes(bases, mods, classIndex);
-  return { version, groups: groups.map(([key, label]) => [key, label]), classes, rows, art, affixes };
+  const runes = [];
+  for (const [id, augment] of Object.entries(augments)) {
+    const base = bases[id];
+    const path = base?.visual_identity?.dds_file;
+    if (base?.release_state !== "released" || !path?.startsWith("Art/2DItems/")) continue;
+    const effects = Object.values(augment.categories).flatMap(category => category.stat_text || [])
+      .map(text => text.replace(/\[([^\]|]+)(?:\|([^\]]+))?\]/g, (_, key, label) => label || key).toLowerCase());
+    runes.push([base.name, path.slice("Art/2DItems/".length, -4), effects]);
+  }
+  assert.ok(runes.some(([name]) => name === "Desert Rune"), "Missing rune data");
+  return { version, groups: groups.map(([key, label]) => [key, label]), classes, rows, art, affixes, runes };
 }
 
 module.exports = { compileCatalogue };
