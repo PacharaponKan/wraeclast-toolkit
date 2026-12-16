@@ -926,6 +926,27 @@ footer{margin-top:11px}
 .gear-lines>div:is(.pos,.neg){padding-right:68px}
 .gear-tier{position:absolute;right:5px;top:2px;color:#f0cd99;font:600 13px/20px system-ui;font-variant-numeric:tabular-nums}
 .gear-key{font-size:13px;color:#cbbda9;margin:8px 0 12px;line-height:1.65}
+#weapon-grid .weapon-card{min-width:0;container-type:inline-size}
+#weapon-grid .gear-preview{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;padding:10px}
+#weapon-grid .gear-copy{display:contents}
+#weapon-grid .gear-art{grid-column:1;grid-row:1 / 3}
+#weapon-grid .item-art{width:62px;height:94px}
+#weapon-grid .weapon-name{white-space:normal;margin:0;align-self:center}
+#weapon-grid .gear-properties{grid-column:1/-1}
+#weapon-grid .gear-art:not(:empty) ~ .gear-copy .gear-properties{grid-column:2}
+#weapon-grid .gear-lines{grid-column:1/-1;margin-top:0}
+#weapon-grid .gear-art:empty ~ .gear-copy .weapon-name{grid-column:1/-1}
+#weapon-grid .gear-preview[hidden]{display:none}
+#weapon-grid .gear-preview:not([hidden]) + .item-text:not(:focus){min-height:48px}
+@container (max-width:245px){
+  #weapon-grid .gear-art:not(:empty) ~ .gear-copy .gear-properties{grid-column:1/-1}
+  #weapon-grid .gear-art{grid-row:1}
+  #weapon-grid .item-art{height:66px;width:45px}
+}
+#weapon-grid .gear-copy .weapon-name{min-height:2.6em}
+#weapon-grid .gear-lines>div{padding-right:54px}
+#dps-rows td.pos{background:#76da9514}
+#dps-rows td.neg{background:#ff706618}
 
 </style>
 </head>
@@ -1175,6 +1196,7 @@ footer{margin-top:11px}
           <button class="btn ghost" id="swap-weapons" type="button"><svg class="icon sm" aria-hidden="true"><use href="#swap"/></svg>สลับ A / B</button><button class="btn compact-jump" type="button" data-jump="dps-result">ดูผล</button>
         </div>
       </div>
+      <p class="gear-key">↑ สูงกว่า · ↓ ต่ำกว่า · P = Prefix · S = Suffix · ≈ ประเมินจากช่วงม็อด · ใช้ Ctrl + Alt + C เพื่อคัดลอกรายละเอียด</p>
       <div class="weapon-grid" id="weapon-grid">
         <article class="panel result" id="dps-result" tabindex="-1" aria-labelledby="result-heading">
           <div class="result-top"><svg class="icon" aria-hidden="true"><use href="#chart"/></svg><h3 id="result-heading">ผลเปรียบเทียบ</h3></div>
@@ -1417,8 +1439,8 @@ const damageTypes = [
 const elementalTypes = ["fire", "cold", "lightning", "elemental"];
 const slots = ["a", "b"];
 const examples = [
-  "Item Class: Bows\nRarity: Rare\nAshstring\nRecurve Bow\n--------\nPhysical Damage: 58-112 (augmented)\nElemental Damage: 12-24 (cold)\nCritical Hit Chance: 5.00%\nAttacks per Second: 1.30",
-  "ประเภทไอเทม: ธนู\nระดับความหายาก: แรร์\nFrostward\nCultist Bow\n--------\nความเสียหายกายภาพ: 62-116 (เสริม)\nความเสียหายธาตุ: 18-38 (น้ำแข็ง), 4-20 (สายฟ้า)\nโอกาสปะทะคริติคอล: 5.40%\nจำนวนครั้งการโจมตีต่อวินาที: 1.45"
+  "Item Class: Bows\nRarity: Rare\nAshstring\nRecurve Bow\n--------\nPhysical Damage: 58-112 (augmented)\nElemental Damage: 12-24 (cold)\nCritical Hit Chance: 5.00%\nAttacks per Second: 1.30\n--------\n150% increased Physical Damage\n18% increased Attack Speed",
+  "ประเภทไอเทม: ธนู\nระดับความหายาก: แรร์\nFrostward\nCultist Bow\n--------\nความเสียหายกายภาพ: 62-116 (เสริม)\nความเสียหายธาตุ: 18-38 (น้ำแข็ง), 4-20 (สายฟ้า)\nโอกาสปะทะคริติคอล: 5.40%\nจำนวนครั้งการโจมตีต่อวินาที: 1.45\n--------\nเพิ่มความเสียหาย กายภาพ 160%\nเพิ่มความเร็วในการโจมตี 12%"
 ];
 const blankWeapon = () => ({ text: "", manual: null, sample: false });
 const sampleWeapon = text => ({ text, manual: null, sample: true });
@@ -1547,7 +1569,9 @@ function weaponPanel(slot) {
   article.setAttribute("aria-labelledby", "heading-" + slot);
   article.innerHTML =
     '<div class="card-top"><span class="slot ' + slot + '">' + letter + '</span><h3 id="heading-' + slot + '">' + heading + '</h3></div>' +
+    '<div class="gear-preview" hidden><div class="gear-art"></div><div class="gear-copy">' +
     '<label class="weapon-name" id="name-' + slot + '" for="item-' + slot + '"></label>' +
+    '<div class="gear-properties"></div><div class="gear-lines"></div></div></div>' +
     '<textarea class="item-text" id="item-' + slot + '" aria-label="ข้อความไอเทม ' + letter + '" aria-describedby="status-' + slot + '" spellcheck="false" maxlength="24000" placeholder="วางข้อความอาวุธไทยหรืออังกฤษ"></textarea>' +
     '<div class="card-actions"><button type="button" class="btn" id="paste-' + slot + '">' + icon("clipboard") + 'วางไอเทม</button>' +
     '<button type="button" class="btn ghost icononly" id="clear-' + slot + '" title="ล้างไอเทม ' + letter + '" aria-label="ล้างไอเทม ' + letter + '">' + icon("trash") + '</button></div>' +
@@ -1607,6 +1631,7 @@ function showItemArt(label, name) {
 }
 
 function renderWeapons() {
+  const previews = [];
   const values = slots.map(slot => {
     const weapon = weapons[slot];
     const parsed = weapon.manual || parseWeapon(weapon.text);
@@ -1614,15 +1639,16 @@ function renderWeapons() {
     const field = byId("item-" + slot);
     const status = byId("status-" + slot);
     const error = parsed?.error || (parsed && !dps ? "ตัวเลขเกินช่วงที่คำนวณได้" : "");
-    byId("name-" + slot).textContent = parsed?.name || (weapon.manual ? "ค่าที่กรอกเอง" : dps ? "อาวุธจากข้อความ" : "ยังไม่ได้ใส่อาวุธ");
-    showItemArt(byId("name-" + slot), parsed?.name);
-    status.textContent = error || (weapon.sample ? "ไอเทมตัวอย่าง · วางของคุณทับได้เลย" : dps ? number(dps.aps) + " APS · คำนวณแล้ว" : "วางข้อความเพื่อคำนวณอัตโนมัติ");
+    previews.push(dps && !weapon.manual ? parseOffhandItem(weapon.text, dps) : null);
+    status.textContent = error || (weapon.manual ? "กรอกเอง · " + number(dps.aps) + " APS" : weapon.sample ? "ไอเทมตัวอย่าง · วางของคุณทับได้เลย" : dps ? number(dps.aps) + " APS · คำนวณแล้ว" : "วางข้อความเพื่อคำนวณอัตโนมัติ");
     status.classList.toggle("error", Boolean(error));
     field.setAttribute("aria-invalid", String(Boolean(error)));
     byId("clear-" + slot).disabled = !weapon.text && !weapon.manual;
     return dps;
   });
   const [a, b] = values;
+  renderPreview(byId("name-a"), previews[0], previews[1]);
+  renderPreview(byId("name-b"), previews[1], previews[0]);
   const delta = a && b ? b.total - a.total : null;
   const percent = delta !== null && a.total > 0 ? delta / a.total * 100 : null;
   const metric = byId("dps-delta");
@@ -1648,9 +1674,10 @@ function renderWeapons() {
     const right = b?.[key];
     const diff = left != null && right != null ? right - left : null;
     const tone = diff > 0.000001 ? "pos" : diff < -0.000001 ? "neg" : "";
+    const leftTone = tone === "pos" ? "neg" : tone === "neg" ? "pos" : "";
     const suffix = key === "crit" ? "%" : "";
-    return '<tr><th scope="row"' + (["fire", "cold", "lightning", "chaos"].includes(key) ? ' class="' + key + '"' : '') + '>' + label + '</th><td>' +
-      (left == null ? "—" : number(left) + suffix) + '</td><td>' + (right == null ? "—" : number(right) + suffix) +
+    return '<tr><th scope="row"' + (["fire", "cold", "lightning", "chaos"].includes(key) ? ' class="' + key + '"' : '') + '>' + label + '</th><td class="' + leftTone + '">' +
+      (left == null ? "—" : number(left) + suffix) + '</td><td class="' + tone + '">' + (right == null ? "—" : number(right) + suffix) +
       '</td><td class="' + tone + '">' + (diff === null ? "—" : signed(diff) + (suffix ? "%" : "")) + '</td></tr>';
   }).join("");
 }
@@ -2056,7 +2083,6 @@ byId("preset-form").addEventListener("submit", event => {
 });
 
 for (const slot of slots) updateWeaponInput(slot);
-renderWeapons();
 renderRegex();
 renderPresets();
 let baseBrowserReady = false;
@@ -2306,10 +2332,10 @@ const offhandProperties = new Map([
 ]);
 const offhandFlatTypes = ["Physical", "Fire", "Cold", "Lightning", "Chaos"];
 const offhandResistances = ["Fire", "Cold", "Lightning", "Chaos"];
-const offhandScalars = /^(attack speed|cast speed|skill speed|projectile speed|movement speed|damage with bow skills|spell damage|attack damage|damage|critical hit chance(?: for attacks| for spells)?|critical damage bonus(?: for attack damage| for spell damage)?|accuracy rating|minion damage)$/i;
+const offhandScalars = /^(attack speed|cast speed|skill speed|projectile speed|movement speed|damage with bow skills|spell damage|attack damage|physical damage|elemental damage|damage|critical hit chance(?: for attacks| for spells)?|critical damage bonus(?: for attack damage| for spell damage)?|accuracy rating|minion damage)$/i;
 const offhandSignedNumber = new RegExp("^([+−-]?" + numeric + ")(?=%|\\s|$)");
 const offhandFlatDamage = new RegExp("^adds (" + numeric + ") to (" + numeric + ") (" +
-  offhandFlatTypes.join("|") + ") damage to (?:bow )?attacks$", "i");
+  offhandFlatTypes.join("|") + ") damage(?: to (?:bow )?attacks)?$", "i");
 
 function cleanOffhandLine(line) {
   return line.trim()
@@ -2332,7 +2358,7 @@ const gearThai = new Map(Object.entries({
   "มานาสูงสุด":"maximum Mana", "ค่าคุณสมบัติทั้งหมด":"all Attributes", "ค่าคุณสมบัติทุกชนิด":"all Attributes",
   "ความแม่นยำ":"Accuracy Rating", "ความเร็วในการเคลื่อนที่":"Movement Speed",
   "ความเร็วในการโจมตี":"Attack Speed", "ความเร็วในการร่าย":"Cast Speed",
-  "ความเสียหายเวท":"Spell Damage", "ความเร็วโพรเจกไทล์":"Projectile Speed",
+  "ความเสียหายกายภาพ":"Physical Damage", "ความเสียหายธาตุ":"Elemental Damage", "ความเสียหายเวท":"Spell Damage", "ความเร็วโพรเจกไทล์":"Projectile Speed",
   "โอกาสปะทะคริติคอล":"Critical Hit Chance", "โบนัสความเสียหายคริติคอล":"Critical Damage Bonus",
   "ไฟ":"Fire", "น้ำแข็ง":"Cold", "สายฟ้า":"Lightning", "เคออส":"Chaos",
   "ทุกธาตุ":"all Elemental", "กายภาพ":"Physical"
@@ -2353,8 +2379,8 @@ function gearLine(line) {
   if (bonus && (gearThai.has(bonus[1]) || /^(Strength|Dexterity|Intelligence)$/i.test(bonus[1]))) {
     return bonus[2] + " to " + (gearThai.get(bonus[1]) || bonus[1]);
   }
-  const flat = /^เสริมความเสียหาย(กายภาพ|ไฟ|น้ำแข็ง|สายฟ้า|เคออส)(\d+)ถึง(\d+)ให้กับการโจมตี(?:ด้วยธนู)?$/.exec(compact);
-  if (flat) return "Adds " + flat[2] + " to " + flat[3] + " " + gearThai.get(flat[1]) + " Damage to Attacks";
+  const flat = /^เสริมความเสียหาย(กายภาพ|ไฟ|น้ำแข็ง|สายฟ้า|เคออส)(\d+)ถึง(\d+)(ให้กับการโจมตี(?:ด้วยธนู)?)?$/.exec(compact);
+  if (flat) return "Adds " + flat[2] + " to " + flat[3] + " " + gearThai.get(flat[1]) + " Damage" + (flat[4] ? " to Attacks" : "");
   return line;
 }
 
@@ -2417,7 +2443,7 @@ function affixLabel(header, raw, line, pool) {
   return kind || (/explicit|เอ็กซ์พลิซิต/i.test(source) ? "Explicit" : "");
 }
 
-function parseOffhandItem(raw) {
+function parseOffhandItem(raw, dps = getDps(parseWeapon(raw))) {
   const lines = raw.replaceAll("：", ":").replaceAll("\u200b", "").split(/\r\n?|\n/).map(line => line.trim()
     .replace(/^(?:ประเภท|คลาส|ชนิด|หมวดหมู่)(?:ของ)?ไอเทม\s*:/, "Item Class:")
     .replace(/^(?:ระดับ)?ความหายาก\s*:/, "Rarity:")
@@ -2508,9 +2534,11 @@ function parseOffhandItem(raw) {
 
   currentMod = null;
   for (const [type, pair] of flats) add("Added " + type + " / hit", pair[0] / 2 + pair[1] / 2, "", { range: pair });
-  const dps = getDps(parseWeapon(raw));
   if (dps) {
     add("Weapon DPS ของชิ้น", dps.total);
+    for (const [key, label] of [["physical", "Physical"], ["ele", "Elemental"], ["chaos", "Chaos"]]) {
+      if (dps[key]) add(label + " DPS บนไอเทม", dps[key]);
+    }
     add("APS บนไอเทม", dps.aps);
     if (dps.crit !== null) add("Crit บนไอเทม", dps.crit, "%");
   }
@@ -2559,6 +2587,49 @@ function offhandModDifference(first, second) {
     remaining.set(key, remaining.get(key) - 1);
     return false;
   });
+}
+
+function renderPreview(label, item, other) {
+  const preview = label.closest(".gear-preview");
+  preview.hidden = !item;
+  const art = preview.querySelector(".gear-art");
+  const properties = preview.querySelector(".gear-properties");
+  const lines = preview.querySelector(".gear-lines");
+  art.replaceChildren();
+  properties.replaceChildren();
+  lines.replaceChildren();
+  label.textContent = item?.name || "";
+  if (!item) return;
+  showItemArt(art, item.name);
+  const compare = other && (item.family === other.family || (item.isWeapon && other.isWeapon)) && !item.unidentified && !other.unidentified;
+  function append(parent, text, keys = [], tier = "") {
+    const row = document.createElement("div");
+    row.textContent = text;
+    if (tier) {
+      const badge = document.createElement("span");
+      badge.className = "gear-tier";
+      badge.textContent = tier;
+      const kind = tier.replace("≈", "");
+      badge.title = (/^P/.test(kind) ? "Explicit · Prefix" : /^S/.test(kind) ? "Explicit · Suffix" : kind) +
+        (tier.startsWith("≈") ? " · ประเมินจาก RePoE" : "");
+      row.append(badge);
+    }
+    if (compare && keys.length) {
+      const differences = keys.map(key => (item.stats.get(key)?.value ?? 0) - (other.stats.get(key)?.value ?? 0));
+      if (differences.every(n => n > 0.000001)) row.className = "pos";
+      if (differences.every(n => n < -0.000001)) row.className = "neg";
+      if (row.className) row.prepend(row.className === "pos" ? "↑ " : "↓ ");
+    }
+    parent.append(row);
+  }
+  append(properties, item.itemClass);
+  for (const [key, stat] of item.stats) {
+    if (key.endsWith(" บนไอเทม") || key === "Weapon DPS ของชิ้น") {
+      append(properties, key.split(" บนไอเทม")[0] + " " + number(stat.value) + stat.unit, [key]);
+    }
+  }
+  if (item.details.length) append(properties, item.details.join(" · "));
+  for (const mod of item.modRows) append(lines, mod.text, mod.keys, mod.tier);
 }
 
 let offhandRefresh;
@@ -2621,50 +2692,6 @@ function openOffhand() {
   function priority(label) {
     const defenses = build.value === "Hybrid" ? ["Armour", "Evasion", "Energy Shield"] : [build.value];
     return defenses.some(name => label === name + " บนไอเทม");
-  }
-
-  function renderPreview(id, item, other) {
-    const label = byId("offhand-name-" + id);
-    const preview = label.closest(".gear-preview");
-    preview.hidden = !item;
-    const art = preview.querySelector(".gear-art");
-    const properties = preview.querySelector(".gear-properties");
-    const lines = preview.querySelector(".gear-lines");
-    art.replaceChildren();
-    properties.replaceChildren();
-    lines.replaceChildren();
-    label.textContent = item?.name || "";
-    if (!item) return;
-    showItemArt(art, item.name);
-    const compare = other && item.family === other.family && !item.unidentified && !other.unidentified;
-    function append(parent, text, keys = [], tier = "") {
-      const row = document.createElement("div");
-      row.textContent = text;
-      if (tier) {
-        const badge = document.createElement("span");
-        badge.className = "gear-tier";
-        badge.textContent = tier;
-        const kind = tier.replace("≈", "");
-        badge.title = (/^P/.test(kind) ? "Explicit · Prefix" : /^S/.test(kind) ? "Explicit · Suffix" : kind) +
-          (tier.startsWith("≈") ? " · ประเมินจาก RePoE" : "");
-        row.append(badge);
-      }
-      if (compare && keys.length) {
-        const differences = keys.map(key => (item.stats.get(key)?.value ?? 0) - (other.stats.get(key)?.value ?? 0));
-        if (differences.every(n => n > 0.000001)) row.className = "pos";
-        if (differences.every(n => n < -0.000001)) row.className = "neg";
-        if (row.className) row.prepend(row.className === "pos" ? "↑ " : "↓ ");
-      }
-      parent.append(row);
-    }
-    append(properties, item.itemClass);
-    for (const [key, stat] of item.stats) {
-      if (key.endsWith(" บนไอเทม") || key === "Weapon DPS ของชิ้น") {
-        append(properties, key.split(" บนไอเทม")[0] + " " + number(stat.value) + stat.unit, [key]);
-      }
-    }
-    if (item.details.length) append(properties, item.details.join(" · "));
-    for (const mod of item.modRows) append(lines, mod.text, mod.keys, mod.tier);
   }
 
   function renderTable(left, right) {
@@ -2744,8 +2771,8 @@ function openOffhand() {
       return item;
     });
     const ready = Boolean(a && b);
-    renderPreview("a", a, b);
-    renderPreview("b", b, a);
+    renderPreview(byId("offhand-name-a"), a, b);
+    renderPreview(byId("offhand-name-b"), b, a);
     const pairIsQuiver = a?.family === "quiver" && b?.family === "quiver";
     byId("offhand-bow-box").hidden = !(pairIsQuiver || (!ready && (a?.family === "quiver" || b?.family === "quiver")));
     if (!byId("offhand-bow-box").hidden) renderEstimate(pairIsQuiver ? a : null, pairIsQuiver ? b : null);
@@ -2805,6 +2832,7 @@ function openOffhand() {
   offhandRefresh = render;
   render();
 }
+renderWeapons();
 showRoute();
 
 const asciiWallpaper = document.querySelector(".ascii-wallpaper");
