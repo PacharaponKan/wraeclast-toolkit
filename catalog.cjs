@@ -1,6 +1,45 @@
 "use strict";
 const assert = require("node:assert/strict");
 
+function compileAffixes(bases, mods, classIndex) {
+  const pool = Object.values(mods).filter(mod => mod.domain === "item" &&
+    ["prefix", "suffix"].includes(mod.generation_type) && !mod.is_essence_only && mod.text &&
+    mod.spawn_weights.some(entry => entry.weight > 0));
+  const profiles = [];
+  const profileIds = new Map();
+  const byBase = Object.create(null);
+  const byTags = new Map();
+  const rules = pool.map(mod => [
+    mod.name, mod.generation_type === "prefix" ? "P" : "S",
+    mod.text.replace(/\[([^\]|]+)(?:\|([^\]]+))?\]/g, (_, key, label) => label || key)
+  ]);
+  for (const base of Object.values(bases)) {
+    if (!classIndex.has(base.item_class) || base.release_state !== "released") continue;
+    const signature = base.tags.join(",");
+    if (!byTags.has(signature)) {
+      const groups = new Map();
+      pool.forEach((mod, index) => {
+        const spawn = mod.spawn_weights.find(entry => base.tags.includes(entry.tag));
+        if (!spawn?.weight) return;
+        const key = [mod.generation_type, mod.type, ...mod.stats.map(stat => stat.id)].join("|");
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(index);
+      });
+      const profile = [];
+      for (const group of groups.values()) {
+        group.sort((a, b) => pool[b].required_level - pool[a].required_level);
+        const levels = new Set(group.map(i => pool[i].required_level));
+        group.forEach((i, rank) => profile.push([i, levels.size === group.length ? rank + 1 : null]));
+      }
+      const key = JSON.stringify(profile);
+      if (!profileIds.has(key)) profileIds.set(key, profiles.push(profile) - 1);
+      byTags.set(signature, profileIds.get(key));
+    }
+    byBase[base.name.toLowerCase()] = byTags.get(signature);
+  }
+  return { rules, profiles, byBase };
+}
+
 function compileCatalogue({ bases, mods, classNames, skills, uniques, version }, previous) {
   const referenceClasses = new Set(["One Hand Axe", "Two Hand Axe", "Claw", "Flail", "FishingRod"]);
   const legacyNames = new Set(previous.rows.filter(row => row[7] === 4).map(row => row[0]));
@@ -107,7 +146,8 @@ function compileCatalogue({ bases, mods, classNames, skills, uniques, version },
     }
   }
   assert.ok(art["Recurve Bow"] && art.Astramentis, "Missing item artwork");
-  return { version, groups: groups.map(([key, label]) => [key, label]), classes, rows, art };
+  const affixes = compileAffixes(bases, mods, classIndex);
+  return { version, groups: groups.map(([key, label]) => [key, label]), classes, rows, art, affixes };
 }
 
 module.exports = { compileCatalogue };
