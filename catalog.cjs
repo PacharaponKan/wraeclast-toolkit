@@ -69,6 +69,18 @@ function compileSockets(skills,bases,details) {
   return [...gems.values()].sort((a,b)=>a[0].localeCompare(b[0]));
 }
 
+function itemGrants(bases,skills){
+  const fixed={BucklerImplicitDisplayParry1:"Parry",ShieldImplicitDisplayRaiseShield1:"Raise Shield",SpearImplicitDisplaySpearThrow1:"Spear Throw",SwordImplicitDisplayOffHandParry1:"Parry",TrapImplicitDisplayShrapnelTrap1:"Shrapnel Trap"};
+  const rows=[];
+  for(const base of Object.values(bases)){
+    if(!base.name||base.release_state!=="released")continue;
+    const implicit=base.implicits?.find(key=>fixed[key]);
+    const name=base.skills_granted?.length===1?skills[base.skills_granted[0]]?.base_item?.display_name:fixed[implicit];
+    if(name&&!/DNT|UNUSED/i.test(name))rows.push([base.name.toLowerCase(),name,implicit==="SwordImplicitDisplayOffHandParry1"]);
+  }
+  return rows.sort((a,b)=>b[0].length-a[0].length);
+}
+
 function compileCatalogue({ bases, mods, classNames, skills, details, uniques, augments, version }, previous) {
   const referenceClasses = new Set(["One Hand Axe", "Two Hand Axe", "Claw", "Flail", "FishingRod"]);
   const legacyNames = new Set(previous.rows.filter(row => row[7] === 4).map(row => row[0]));
@@ -186,7 +198,7 @@ function compileCatalogue({ bases, mods, classNames, skills, details, uniques, a
     runes.push([base.name, path.slice("Art/2DItems/".length, -4), effects]);
   }
   assert.ok(runes.some(([name]) => name === "Desert Rune"), "Missing rune data");
-  return { version, sockets: compileSockets(skills,bases,details), groups: groups.map(([key, label]) => [key, label]), classes, rows, art, affixes, runes };
+  return { version, gemThai:previous.gemThai, itemGrants:itemGrants(bases,skills), sockets: compileSockets(skills,bases,details), groups: groups.map(([key, label]) => [key, label]), classes, rows, art, affixes, runes };
 }
 
-module.exports = { compileCatalogue, compileSockets };
+module.exports = { compileCatalogue, compileSockets, itemGrants };
