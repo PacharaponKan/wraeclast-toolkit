@@ -317,9 +317,9 @@ Forge background rendered as ASCII from the original ImageGen art. Dial rendered
 <meta name="color-scheme" content="dark">
 <meta name="page-type" content="software">
 <meta name="site-kind" content="software">
-<meta name="description" content="เทียบ DPS อาวุธ สร้าง Regex และเช็กค่าต้านทานใน Path of Exile 2">
+<meta name="description" content="เทียบ DPS อาวุธ เทียบอุปกรณ์และสร้าง Regexใน Path of Exile 2">
 <meta property="og:title" content="Wraeclast Toolkit · เครื่องมือ PoE2">
-<meta property="og:description" content="เทียบ DPS อาวุธ สร้าง Regex และเช็กค่าต้านทาน">
+<meta property="og:description" content="เทียบ DPS อาวุธ เทียบอุปกรณ์และสร้าง Regex">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#121314">
 <title>Wraeclast Toolkit · เครื่องมือ PoE2</title>
@@ -504,7 +504,7 @@ summary:hover{color:var(--gold)}
 .track{height:5px;background:#3b3730;border-radius:5px;overflow:hidden}
 .track i{display:block;width:100%;height:100%;border-radius:inherit}
 .bar-row:nth-child(2) .track i{background:#a2b585}
-.result-table,.res-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.result-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 .result-table th,.result-table td{padding:3px 0;border-bottom:1px solid #40382e;text-align:right;white-space:nowrap}
 .result-table tr:last-child>*{border-bottom:0}
 .result-table th:first-child{text-align:left;font-weight:500}
@@ -552,19 +552,19 @@ footer a:hover{color:var(--gold)}
 .preset-row button:first-child{flex:1;justify-content:start;white-space:normal;text-align:left;overflow-wrap:anywhere}
 .regex-side details summary{margin-bottom:8px}
 .regex-side h3,.panel-title{font-size:17px;font-weight:700}
-.res-table th,.res-table td{border-bottom:1px solid var(--line);padding:9px 6px;text-align:left}
-.res-table th{font-size:13px}
-.res-table td:not(:first-child){width:19%}
-.res-table .field{padding:7px 8px}
-.res-table output{white-space:nowrap}
-.res-target{display:flex;gap:9px;align-items:center;margin-bottom:11px;color:var(--muted)}
-.res-target .field{width:84px}
+
+
+
+
+
+
+
 .fire{color:#f2ae91}.cold{color:#a9d4e4}.lightning{color:#e8d19c}.chaos{color:#d7b4e4}
 .toast{position:fixed;z-index:3;right:18px;bottom:18px;max-width:calc(100% - 36px);padding:9px 13px;border:1px solid #786044;border-radius:7px;background:#292319;color:#f7dfc0;font-size:14px;pointer-events:none}
 @media(max-width:1180px){.shell{grid-template-columns:195px minmax(0,1fr)}.sidebar{padding-inline:12px}main,.topbar{padding-inline:25px}.panel{padding:13px}.weapon-grid{gap:10px}}
 @media(max-width:1010px){.weapon-grid{grid-template-columns:1fr 1fr}.result{grid-column:1/-1}.result-lead{min-height:51px}.regex-grid{grid-template-columns:1fr}.regex-side{grid-template-columns:1fr 1fr;align-items:start}}
 @media(max-width:740px){.compact-jump{display:inline-flex}.shell{display:block}.sidebar{height:auto;position:static;display:block;padding:11px 13px 0;border-right:0;border-bottom:1px solid var(--line)}.brand{margin:0 0 8px}.brand small{font-size:10px}.brand-mark,.brand-mark .icon{width:31px;height:33px}.nav-label,.nav-arrow,.side-bottom,.crumb{display:none}.nav{display:flex;gap:4px;overflow-x:auto;padding:0 0 8px;scrollbar-width:thin}.nav a{font-size:13px;min-height:36px;padding:5px 8px;gap:5px}.nav .icon{width:15px;height:15px}.topbar{position:absolute;top:10px;right:12px;padding:0;min-height:0;border:0}.top-trade{min-height:32px}.top-trade .trade-prefix{display:none}main{padding:14px 14px 0}.hero{min-height:168px;padding-block:20px}.hero p{font-size:13px}.hero::after{background:linear-gradient(90deg,#191715fa,#1a1613c7 56%,#1b161328)}.workhead{margin-top:19px;align-items:flex-start}.workhead h2{font-size:19px}.workhead p{font-size:12px}.item-text{height:120px}}
-@media(max-width:505px){.weapon-grid,.regex-side{grid-template-columns:1fr}.weapon-card{padding:13px}.workhead{flex-wrap:wrap}.workhead .actions{margin-left:auto}.hero h1{font-size:36px}.hero p{max-width:25ch}.hero-ornament{margin-top:12px}.res-table th,.res-table td{padding-inline:3px;font-size:12px}.res-table .field{padding:4px;font-size:12px}.res-table td:not(:first-child){width:19%}}
+@media(max-width:505px){.weapon-grid,.regex-side{grid-template-columns:1fr}.weapon-card{padding:13px}.workhead{flex-wrap:wrap}.workhead .actions{margin-left:auto}.hero h1{font-size:36px}.hero p{max-width:25ch}.hero-ornament{margin-top:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
 :root{
   --bg:#121314;--sidebar:#17181a;--panel:#1b1c1d;--field:#141516;
@@ -631,7 +631,6 @@ body{isolation:isolate}
 .hero[data-view=regex] .ascii-forge{display:none}
 .hero[data-view=regex] .ascii-contours{display:block}
 .hero[data-view=regex]::after{background:linear-gradient(90deg,#211c18,#211c18f7 26%,transparent 72%)}
-.hero[data-view=resistance] .ascii-forge{top:44%}
 .hero-ornament{display:none}
 @keyframes forge-appear{from{opacity:.48}to{opacity:1}}
 .workhead{margin:23px 0 13px}
@@ -769,7 +768,6 @@ footer{margin-top:11px}
   .weapon-grid,.regex-side{grid-template-columns:1fr}
   .workhead .actions{gap:8px;margin-left:0}
   .hero p{max-width:29ch}
-  .res-table .field{min-height:38px}
   .regex-toolbar{flex-wrap:wrap;gap:7px 8px}
   .mod-search-label{flex-basis:100%;font-size:13px}
   .custom-form{flex-wrap:wrap}
@@ -899,11 +897,11 @@ footer{margin-top:11px}
 .offhand-mod-grid ul{padding-left:1.25em;margin:4px 0 0;font-size:14px;color:#d7cab7;overflow-wrap:anywhere}
 .offhand-mod-grid li+li{margin-top:4px}
 @media(max-width:740px){
-  .nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .nav{grid-template-columns:repeat(4,minmax(0,1fr))}
   .offhand-pair .item-text{height:108px}
 }
 @media(max-width:490px){
-  .nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .nav{grid-template-columns:repeat(2,minmax(0,1fr))}
   .offhand-pair{grid-template-columns:minmax(0,1fr)}
   .offhand-result,.offhand-bow{scroll-margin-top:12px}
   .offhand-mod-grid{gap:9px}
@@ -911,7 +909,7 @@ footer{margin-top:11px}
 }
 
 
-.gear-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;font-size:14px}.gear-controls a{color:#edc392;text-decoration:underline}.gear-controls select{margin-left:6px}#gear-res{white-space:pre-line;font-size:14px;line-height:1.75;margin:10px 0}.offhand-table tr.priority th{color:#f6c48b;box-shadow:inset 3px 0 #ce9b61;padding-left:10px}
+.gear-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;font-size:14px}.gear-controls select{margin-left:6px}.offhand-table tr.priority th{color:#f6c48b;box-shadow:inset 3px 0 #ce9b61;padding-left:10px}
 
 </style>
 </head>
@@ -1081,7 +1079,6 @@ footer{margin-top:11px}
       <a href="#dps" data-route="dps" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#sword"/></svg>Weapon DPS<svg class="icon nav-arrow" aria-hidden="true"><use href="#chev"/></svg></a>
       <a href="#offhand" data-route="offhand"><svg class="icon" aria-hidden="true"><use href="#swap"/></svg>Gear Compare<svg class="icon nav-arrow" aria-hidden="true"><use href="#chev"/></svg></a>
       <a href="#regex" data-route="regex"><svg class="icon" aria-hidden="true"><use href="#regex-icon"/></svg>Regex Builder<svg class="icon nav-arrow" aria-hidden="true"><use href="#chev"/></svg></a>
-      <a href="#resistance" data-route="resistance"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg>Resistance<svg class="icon nav-arrow" aria-hidden="true"><use href="#chev"/></svg></a>
       <a href="#bases" data-route="bases"><svg class="icon" aria-hidden="true"><use href="#base-icon"/></svg>Base Items<svg class="icon nav-arrow" aria-hidden="true"><use href="#chev"/></svg></a>
     </nav>
   </div>
@@ -1224,17 +1221,6 @@ footer{margin-top:11px}
       <p class="note"><svg class="icon sm" aria-hidden="true"><use href="#info"/></svg><span>ใช้ข้อความไอเทมภาษาอังกฤษ คัดลอกพร้อมเครื่องหมายคำพูดไปวางในช่อง Highlight Items ของ Stash หรือ Vendor <a href="https://www.pathofexile.com/forum/view-thread/3932540" target="_blank" rel="noopener">แพตช์ค้นหา</a> · <a href="https://metabot.gg/en/path-of-exile-2/waystones" target="_blank" rel="noopener">ข้อมูลม็อด Waystone</a></span></p>
       <div id="quick-copy" class="quick-copy" hidden><span class="counter" id="quick-count" aria-hidden="true"></span><button class="btn primary" id="copy-quick" type="button"><svg class="icon sm" aria-hidden="true"><use href="#copy"/></svg>คัดลอก Regex</button></div>
     </section>
-    <section id="view-resistance" aria-labelledby="res-heading" hidden>
-      <div id="resistance" class="workhead"><div><h2 id="res-heading">เช็กค่าต้านทานหลังเปลี่ยนของ</h2><p>ใส่ค่าปัจจุบันแบบก่อนติดเพดาน และผลต่างจากชิ้นเดิมไปชิ้นใหม่</p></div><button id="clear-res" class="btn ghost" type="button">ล้างค่า</button></div>
-      <article class="panel">
-        <label class="res-target">เป้าหมาย (%) <input class="field" id="res-target" inputmode="decimal" type="number" min="0" max="100" step="any" value="75"></label>
-        <table class="res-table">
-          <thead><tr><th scope="col">ประเภท</th><th scope="col">ปัจจุบัน</th><th scope="col">ผลต่าง</th><th scope="col">หลังเปลี่ยน</th><th scope="col">ขาดอีก</th></tr></thead>
-          <tbody id="res-rows"></tbody>
-        </table>
-      </article>
-      <p class="note"><svg class="icon sm" aria-hidden="true"><use href="#info"/></svg><span>ตัวอย่าง ของเดิมให้ Fire +30% และของใหม่ให้ +15% ให้ใส่ผลต่างเป็น −15 ใช้ค่าที่รวมโทษจาก Campaign แล้ว และปรับเป้าหมายตามบิลด์</span></p>
-    </section>
     <section id="view-bases" aria-labelledby="base-heading" hidden>
       <div class="workhead" id="bases">
         <div><h2 id="base-heading">หาเบสอุปกรณ์ตามเลเวล</h2><p>เลือกชนิดอุปกรณ์ แล้วดูว่ามีเบสอะไรให้มองหาตอนนี้และเลเวลถัดไป</p></div>
@@ -1318,9 +1304,7 @@ footer{margin-top:11px}
         <div class="offhand-result-head"><h3 id="offhand-result-title">ของใหม่ให้อะไรเพิ่ม?</h3><p class="status-line" id="offhand-summary" aria-live="polite">วางของเดิมใน A และของใหม่ใน B</p></div>
         <div class="gear-controls">
           <label>เน้นการป้องกัน <select id="gear-build" class="field offhand-examples"><option>Hybrid</option><option>Armour</option><option>Evasion</option><option>Energy Shield</option></select></label>
-          <a href="#resistance">กรอกค่าต้านทานปัจจุบันใน Resistance</a>
         </div>
-        <p id="gear-res" aria-live="polite" hidden></p>
         <p class="offhand-advice" id="offhand-advice" hidden></p>
         <table class="result-table offhand-table" id="offhand-table" hidden>
           <thead><tr><th scope="col">สเตตัสจากไอเทม</th><th scope="col">A เดิม</th><th scope="col">B ใหม่</th><th scope="col">ต่างกัน</th></tr></thead>
@@ -1345,7 +1329,7 @@ footer{margin-top:11px}
           <p>กรณีถืออาวุธทั้งมือซ้ายและขวา ให้ดูคำอธิบาย Dual Wield ของสกิล เพราะบางสกิลสลับมือและบางสกิลใช้ทั้งสองมือพร้อมกัน</p>
         </details>
       </section>
-      <p class="note"><svg class="icon sm" aria-hidden="true"><use href="#info"/></svg><span><a href="https://poe2db.tw/us/Quivers" target="_blank" rel="noopener">ม็อดซองธนู</a> · <a href="https://poe2db.tw/us/Block" target="_blank" rel="noopener">วิธีทำงานของ Block</a> · <a href="https://poe2db.tw/us/Dual_Wielding" target="_blank" rel="noopener">Dual Wield</a> · <a href="#resistance">เครื่องมือเช็ก Resistance</a></span></p>
+      <p class="note"><svg class="icon sm" aria-hidden="true"><use href="#info"/></svg><span><a href="https://poe2db.tw/us/Quivers" target="_blank" rel="noopener">ม็อดซองธนู</a> · <a href="https://poe2db.tw/us/Block" target="_blank" rel="noopener">วิธีทำงานของ Block</a> · <a href="https://poe2db.tw/us/Dual_Wielding" target="_blank" rel="noopener">Dual Wield</a></span></p>
     </section>
     <footer><span>Wraeclast Toolkit · เครื่องมือสำหรับผู้เล่น PoE2</span><a href="https://poe2db.tw/us/" target="_blank" rel="noopener">PoE2DB <svg class="icon sm" aria-hidden="true"><use href="#external"/></svg></a></footer>
   </main>
@@ -1372,10 +1356,10 @@ function toast(message) {
 
 const routes = {
   dps: ["Weapon DPS", "วางข้อความอาวุธจากเกม แล้วเทียบ DPS แยกตามประเภทดาเมจ"],
-  regex: ["Regex Builder", "กรองม็อด Waystone และหาไอเทมใน Stash หรือร้านค้า"],
   bases: ["Base Items", "ดูเบสอุปกรณ์ตามประเภท เลเวล และสเตตัสที่บิลด์ต้องการ"],
   offhand: ["Gear Compare", "เทียบหมวก เสื้อ ถุงมือ รองเท้า แหวน สร้อย เข็มขัด และของมือรอง"],
-  resistance: ["Resistance", "ดูว่าต้องเติมค่าต้านทานอีกเท่าไรหลังสลับอุปกรณ์"]
+  regex: ["Regex Builder", "กรองม็อด Waystone และหาไอเทมใน Stash หรือร้านค้า"],
+
 };
 
 function showRoute() {
@@ -2055,59 +2039,10 @@ byId("preset-form").addEventListener("submit", event => {
   toast(saved ? "บันทึก Preset แล้ว" : "บันทึกในแท็บนี้แล้ว เบราว์เซอร์ปิดการจัดเก็บ");
 });
 
-const elements = ["Fire", "Cold", "Lightning", "Chaos"];
-for (const element of elements) {
-  const row = document.createElement("tr");
-  row.dataset.element = element;
-  row.innerHTML = '<th scope="row" class="' + element.toLowerCase() + '">' + element + '</th>' +
-    ["current", "delta"].map((id, i) => '<td><input class="field" type="number" step="any" min="-100000" max="100000" inputmode="decimal" aria-label="' + element + (i === 0 ? ' ปัจจุบัน' : ' ผลต่าง') + '" data-number="' + id + '" placeholder="' + (i === 0 ? '—' : '0') + '"></td>').join("") +
-    '<td><output data-after>—</output></td><td><output data-gap>—</output></td>';
-  byId("res-rows").append(row);
-  for (const input of row.querySelectorAll("input")) {
-    input.value = resistance.data[element]?.[input.dataset.number] ?? "";
-    input.addEventListener("input", () => {
-      resistance.data[element] ??= {};
-      resistance.data[element][input.dataset.number] = input.value;
-      renderRes();
-      persist();
-    });
-  }
-}
-const resTarget = byId("res-target");
-resTarget.value = resistance.target;
-function renderRes() {
-  const target = resTarget.valueAsNumber;
-  for (const row of byId("res-rows").rows) {
-    const current = row.querySelector("[data-number=current]");
-    const deltaInput = row.querySelector("[data-number=delta]");
-    const valid = current.validity.valid && deltaInput.validity.valid && Number.isFinite(current.valueAsNumber);
-    const change = Number.isFinite(deltaInput.valueAsNumber) ? deltaInput.valueAsNumber : 0;
-    const after = valid ? current.valueAsNumber + change : NaN;
-    const gap = resTarget.validity.valid && Number.isFinite(target) ? Math.max(0, target - after) : NaN;
-    row.querySelector("[data-after]").textContent = Number.isFinite(after) ? number(after) + "%" : "—";
-    const output = row.querySelector("[data-gap]");
-    output.textContent = Number.isFinite(gap) ? number(gap) + "%" : "—";
-    output.className = gap === 0 ? "pos" : gap > 0 ? "neg" : "";
-  }
-}
-resTarget.addEventListener("input", () => {
-  resistance.target = resTarget.value;
-  renderRes();
-  persist();
-});
-byId("clear-res").addEventListener("click", () => {
-  resistance = { target: "75", data: {} };
-  resTarget.value = resistance.target;
-  for (const input of byId("res-rows").querySelectorAll("input")) input.value = "";
-  renderRes();
-  persist();
-});
-
 for (const slot of slots) updateWeaponInput(slot);
 renderWeapons();
 renderRegex();
 renderPresets();
-renderRes();
 let baseBrowserReady = false;
 
 function openBaseBrowser() {
@@ -2144,8 +2079,8 @@ function openBaseBrowser() {
     weapon: ["ถ้าใช้สกิลโจมตีและเริ่มเคลียร์ช้า ลองเทียบ Weapon DPS ของชิ้นจริงกับที่ใส่อยู่ ส่วนสายเวทให้ดูเลเวลสกิล สกิลที่อาวุธให้ และม็อดที่เข้ากับบิลด์", "#dps", "เทียบอาวุธใน Weapon DPS"],
     caster: ["ดูสกิลที่เบสให้ เลเวลสกิล และม็อดที่เพิ่มดาเมจให้สกิลหลัก คทา Sceptre ให้ดู Spirit กับผลที่ช่วยมินเนียนหรือเพื่อนร่วมทีมด้วย"],
     offhand: ["ดูว่ามือรองให้อะไรกับบิลด์ เช่น Block, Energy Shield หรือ Implicit ของ Quiver เช็กด้วยว่าใช้คู่กับอาวุธและสกิลที่ใส่อยู่ได้", "#offhand", "เทียบของมือรอง A/B"],
-    armour: ["ถ้าโดนแรงขึ้น ให้เช็ก Life, Resistance และพลังป้องกันชนิดที่บิลด์ใช้ สำหรับรองเท้าให้เทียบ Movement Speed บนชิ้นจริงด้วย", "#resistance", "เช็ก Resistance หลังเปลี่ยนของ"],
-    jewellery: ["หา Implicit ที่เติมสิ่งที่ขาด เช่น Resistance หรือ Attribute แล้วดูม็อดบนชิ้นจริงประกอบ แหวนเบสเดิมยังมีประโยชน์ถ้าให้ค่าที่ต้องการ", "#resistance", "เช็ก Resistance หลังเปลี่ยนของ"],
+    armour: ["ถ้าโดนแรงขึ้น ให้เช็ก Life, Resistance และพลังป้องกันชนิดที่บิลด์ใช้ สำหรับรองเท้าให้เทียบ Movement Speed บนชิ้นจริงด้วย", "#offhand", "เทียบอุปกรณ์ใน Gear Compare"],
+    jewellery: ["หา Implicit ที่เติมสิ่งที่ขาด เช่น Resistance หรือ Attribute แล้วดูม็อดบนชิ้นจริงประกอบ แหวนเบสเดิมยังมีประโยชน์ถ้าให้ค่าที่ต้องการ", "#offhand", "เทียบอุปกรณ์ใน Gear Compare"],
     flask: ["เมื่อกดแล้วฟื้นไม่พอ ให้เทียบปริมาณที่ฟื้นต่อครั้ง เวลา และค่า Charges ส่วน Charm ให้เลือกตามสถานะหรือดาเมจที่เจอบ่อย"],
     socket: ["Jewel ใช้กับช่องบนต้นไม้ Passive ส่วน Relic ใช้กับ Trial of the Sekhemas เลือกตามม็อดที่ช่วยบิลด์หรือช่วยผ่าน Trial"]
   };
@@ -2599,34 +2534,6 @@ function openOffhand() {
     return defenses.some(name => label === name + " บนไอเทม");
   }
 
-  function renderResistance(left, right) {
-    const result = byId("gear-res");
-    const lines = [];
-    let warning = false;
-    const target = resTarget.valueAsNumber;
-    for (const element of elements) {
-      const key = element + " Resistance";
-      const delta = (right.stats.get(key)?.value || 0) - (left.stats.get(key)?.value || 0);
-      if (!delta) continue;
-      const input = document.querySelector('#res-rows [data-element="' + element + '"] [data-number=current]');
-      const current = input.valueAsNumber;
-      if (!input.validity.valid || !Number.isFinite(current)) {
-        lines.push(element + " " + signed(delta) + " จุด · กรอกค่าก่อนติดเพดานใน Resistance เพื่อดูยอดใหม่");
-        continue;
-      }
-      const after = current + delta;
-      let message = element + " " + number(current) + "% → " + number(after) + "%";
-      if (resTarget.validity.valid && after < target) {
-        warning = true;
-        message += " · ขาดอีก " + number(target - after) + " จุดถึงเป้า " + number(target) + "%";
-      }
-      lines.push(message);
-    }
-    result.hidden = !lines.length;
-    result.className = warning ? "neg" : "";
-    result.textContent = lines.join("\n");
-  }
-
   function renderTable(left, right) {
     const body = byId("offhand-rows");
     body.replaceChildren();
@@ -2700,7 +2607,6 @@ function openOffhand() {
       return item;
     });
     const ready = Boolean(a && b);
-    byId("gear-res").hidden = true;
     const pairIsQuiver = a?.family === "quiver" && b?.family === "quiver";
     byId("offhand-bow-box").hidden = !(pairIsQuiver || (!ready && (a?.family === "quiver" || b?.family === "quiver")));
     if (!byId("offhand-bow-box").hidden) renderEstimate(pairIsQuiver ? a : null, pairIsQuiver ? b : null);
@@ -2718,7 +2624,6 @@ function openOffhand() {
     const mismatch = a.family !== b.family && !(a.isWeapon && b.isWeapon);
     const hint = a.isWeapon && b.isWeapon ? advice.weapon : advice[a.family] || advice.other;
     byId("offhand-advice").textContent = mismatch ? "อุปกรณ์คนละประเภท ตรวจช่องสวมใส่ก่อนเปลี่ยน" : changes || hint;
-    if (!mismatch && !a.unidentified && !b.unidentified) renderResistance(a, b);
     renderModList("a", offhandModDifference(a.mods, b.mods));
     renderModList("b", offhandModDifference(b.mods, a.mods));
   }

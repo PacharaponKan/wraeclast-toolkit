@@ -1,6 +1,6 @@
 # Wraeclast Toolkit
 
-เครื่องมือภาษาไทยสำหรับ Path of Exile 2 มี Weapon DPS, Off-hand, Regex Builder, Resistance และ Base Items เปิดเว็บแล้วใช้ได้เลย ข้อมูลไอเทมที่วางและ Preset จะเก็บในเบราว์เซอร์ของแต่ละคน
+เครื่องมือภาษาไทยสำหรับ Path of Exile 2 มี Weapon DPS, Gear Compare, Regex Builder และ Base Items เปิดเว็บแล้วใช้ได้เลย ข้อมูลไอเทมที่วางและ Preset จะเก็บในเบราว์เซอร์ของแต่ละคน
 
 ## อัปเดตเว็บ
 
