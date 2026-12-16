@@ -1006,6 +1006,17 @@ button.item-socket{padding:0;min-height:0;cursor:help}
 #rune-tooltip strong{display:block;color:#f5d398;font-size:16px}
 #rune-tooltip div:first-of-type{border-top:1px solid #3e3932;margin-top:5px;padding-top:5px}
 #rune-tooltip div+div{color:#d6ccbc;margin-top:4px}
+.gear-lines .roll-info{cursor:help;text-decoration:underline dotted #82796a;text-underline-offset:4px}
+.gear-lines .roll-info:focus-visible{outline:1px solid #dcb889;outline-offset:2px}
+.affix-counts{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;margin-top:10px;padding-top:9px;border-top:1px solid #423d34;font-size:13px}
+.affix-counts span{display:inline-flex;align-items:center;gap:4px;color:#ffaf90}
+.affix-counts [data-kind=S]{color:#93cbff}
+.affix-counts i{height:7px;width:7px;border-radius:50%;border:1px solid currentColor}
+.affix-counts i:first-child{margin-left:4px}
+.affix-counts .filled{background:currentColor}
+.affix-counts small{font-size:13px;color:#c7baa6}
+#rune-tooltip progress{display:block;width:100%;height:7px;accent-color:#d5ab73;margin:5px 0}
+#rune-tooltip{max-height:calc(100vh - 16px);overflow:auto}
 
 </style>
 </head>
@@ -2478,15 +2489,15 @@ function affixPool(name) {
   return gearAffixes.profiles[index] || [];
 }
 
-function affixLabel(header, raw, line, pool) {
+function inspectAffix(header, raw, line, pool) {
   const source = header + " " + raw;
-  if (/implicit|โดยนัย|ม็อดติดตัว/i.test(source)) return "Implicit";
-  if (/\(rune\)|rune modifier|อักขระ\)/i.test(source)) return "Rune";
-  if (/enchant|corrupted modifier|ม็อดเอนแชนท์/i.test(source)) return "";
+  if (/implicit|โดยนัย|ม็อดติดตัว/i.test(source)) return { tier: "Implicit", excluded: true };
+  if (/\((?:rune|รูน|อักขระ|soul core|socketed)\)|rune modifier|ม็อดอักขระ|^(?:bonded|สายสัมพันธ์):/i.test(source.trim())) return { tier: "Rune", excluded: true };
+  if (/enchant|corrupted|ม็อดเอนแชนท์|มิเรอร์|^mirrored$/i.test(source.trim())) return { tier: "", excluded: true };
   const kind = /prefix|พรีฟิกซ์|คำนำหน้า/i.test(source) ? "P" :
     /suffix|ซัฟฟิกซ์|คำต่อท้าย/i.test(source) ? "S" : "";
   const tier = /(?:tier|ระดับ|เทียร์)\s*[:：]?\s*(\d+)/i.exec(header)?.[1];
-  if (tier) return (kind || "T") + tier;
+
   const affixName = /["“]([^"”]+)["”]/.exec(header)?.[1]?.toLowerCase();
   const values = line.match(/\d+(?:\.\d+)?/g)?.map(Number) || [];
   const shape = line.toLowerCase().replace(/\d+(?:\.\d+)?/g, "#");
@@ -2495,22 +2506,88 @@ function affixLabel(header, raw, line, pool) {
     const [name, type, template] = gearAffixes.rules[index];
     if (kind && type !== kind) continue;
     if (affixName && name?.toLowerCase() !== affixName) continue;
-    if (!affixName) {
-      if (!values.length || template.includes("\n")) continue;
+    if (!affixName && !tier && template.includes("\n")) continue;
+    if (!affixName && tier && Number(tier) !== rank) continue;
+    let rolls = [];
+    for (const part of template.split("\n")) {
+      if (!values.length) break;
       const ranges = [];
-      const pattern = template.toLowerCase().replace(/\((\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)\)|\d+(?:\.\d+)?/g,
+      const pattern = part.toLowerCase().replace(/\((\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)\)|\d+(?:\.\d+)?/g,
         (value, min, max) => {
           ranges.push([Number(min ?? value), Number(max ?? value)]);
           return "#";
         });
-      if (pattern !== shape || values.some((n, i) => n < ranges[i][0] || n > ranges[i][1])) continue;
+      if (pattern !== shape || values.length !== ranges.length || values.some((n, i) => n < ranges[i][0] || n > ranges[i][1])) continue;
+      rolls = ranges.map(([min, max], i) => ({ value: values[i], min, max }));
+      break;
     }
-    candidates.push([type, rank]);
+    if (rolls.length || affixName) candidates.push({type, rank, rolls});
   }
-  if (candidates.length === 1 && candidates[0][1]) return "≈" + candidates[0].join("");
-  return kind || (/explicit|เอ็กซ์พลิซิต/i.test(source) ? "Explicit" : "");
+  const candidate = candidates.length === 1 ? candidates[0] : null;
+  const types = new Set(candidates.map(candidate => candidate.type));
+  const type = kind || (types.size === 1 ? candidates[0].type : "");
+  const direct = Array.from(raw.matchAll(/(\d+(?:\.\d+)?)\(\+?(\d+(?:\.\d+)?)\s*[-–—−]\s*\+?(\d+(?:\.\d+)?)\)/g),
+    ([, value, min, max]) => ({ value: Number(value), min: Number(min), max: Number(max) }))
+    .filter(roll => roll.min <= roll.value && roll.value <= roll.max);
+  const label = tier ? (type || "T") + tier : candidate?.rank ? "≈" + type + candidate.rank :
+    type || (/explicit|เอ็กซ์พลิซิต/i.test(source) ? "Explicit" : "");
+  return { tier: label, type, inferred: !kind, rolls: direct.length ? direct : candidate?.rolls || [], estimated: !direct.length };
 }
 
+function countAffixes(rarity, itemClass, rows, lines, unidentified) {
+  const rare = /rare|แรร์/i.test(rarity);
+  const magic = /magic|เมจิก/i.test(rarity);
+  if (unidentified || !(rare || magic)) return null;
+  const limit = magic ? 1 : /jewel|จิวเวล/i.test(itemClass) ? 2 : 3;
+  const counts = { P: 0, S: 0 };
+  const limits = { P: limit, S: limit };
+  const seen = new Set();
+  let estimated = false;
+  let incomplete = false;
+  for (const line of lines) {
+    const change = /([+−-]\d+) (Prefix|Suffix) Modifiers? allowed/i.exec(line);
+    if (change) limits[change[2][0].toUpperCase()] += Number(change[1].replace("−", "-"));
+  }
+  for (const row of rows) {
+    if (row.excluded || seen.has(row.group)) continue;
+    if (!row.type) { incomplete = true; continue; }
+    seen.add(row.group);
+    counts[row.type]++;
+    if (row.inferred) estimated = true;
+  }
+  return { counts, limits, estimated, incomplete, locked: lines.some(line => /^(corrupted|mirrored|คอร์รัปต์|มิเรอร์)$/i.test(line)) };
+}
+
+function showAffixCounts(parent, summary) {
+  if (!summary) return;
+  const { counts, limits, estimated, incomplete, locked } = summary;
+  const bar = document.createElement("section");
+  bar.className = "affix-counts";
+  for (const type of ["P", "S"]) {
+    const group = document.createElement("span");
+    group.dataset.kind = type;
+    const label = type === "P" ? "Prefix" : "Suffix";
+    const used = counts[type] > limits[type] ? "?" : (estimated ? "≈" : "") + counts[type] + (incomplete ? "+?" : "");
+    group.textContent = label + " " + used + "/" + limits[type];
+    if (!incomplete && counts[type] <= limits[type]) {
+      for (let i = 0; i < Math.min(6, limits[type]); i++) {
+        const dot = document.createElement("i");
+        if (i < counts[type]) dot.className = "filled";
+        group.append(dot);
+      }
+    }
+    bar.append(group);
+  }
+  const note = document.createElement("small");
+  if (locked) note.textContent = "ไอเทมมีข้อจำกัดในการคราฟ";
+  else if (incomplete || counts.P > limits.P || counts.S > limits.S) note.textContent = "นับช่องไม่ครบ · ลอง Ctrl + Alt + C";
+  else {
+    const free = limits.P + limits.S - counts.P - counts.S;
+    note.textContent = (estimated ? "ประเมินจากม็อด · " : "") + (free ? "เหลือ " + free + " ช่อง" : "เต็มทุกช่อง");
+  }
+  bar.append(note);
+  parent.append(bar);
+}
 let socketCatalogue;
 const runeSymbols = new Map([
   ["Vision", "M12 2v20M3 10l9-6 9 6-9 6zM12 10l5-3"],
@@ -2578,44 +2655,80 @@ function resolveSocketMod(effect, available) {
   return available === 2 && solutions.length > 1 ? [null, null] : [null];
 }
 
-const runeTip = document.createElement("div");
-runeTip.id = "rune-tooltip";
-runeTip.setAttribute("role", "tooltip");
-runeTip.hidden = true;
-document.body.append(runeTip);
-let activeSocket;
+const itemTip = document.createElement("div");
+itemTip.id = "rune-tooltip";
+itemTip.setAttribute("role", "tooltip");
+itemTip.hidden = true;
+document.body.append(itemTip);
+let tipAnchor;
 
-function hideRuneTip() {
-  activeSocket?.removeAttribute("aria-describedby");
-  activeSocket = null;
-  runeTip.hidden = true;
+function hideItemTip() {
+  tipAnchor?.removeAttribute("aria-describedby");
+  tipAnchor = null;
+  itemTip.hidden = true;
 }
 
-function showRuneTip(slot, name, effects) {
-  hideRuneTip();
-  activeSocket = slot;
+function showItemTip(slot, name, effects) {
+  hideItemTip();
+  tipAnchor = slot;
   const title = document.createElement("strong");
   title.textContent = name;
-  runeTip.replaceChildren(title);
+  itemTip.replaceChildren(title);
   for (const text of effects) {
     const line = document.createElement("div");
-    line.textContent = text;
-    runeTip.append(line);
+    if (typeof text === "string") line.textContent = text;
+    else {
+      const { value, min, max, unit } = text;
+      if (min === max) line.textContent = "ค่าคงที่ " + number(value) + unit;
+      else {
+        const percent = Math.round((value - min) / (max - min) * 100);
+        line.textContent = "ค่าปัจจุบัน " + number(value) + unit + " · ช่วง " + number(min) + "–" + number(max) + unit;
+        const meter = document.createElement("progress");
+        meter.max = 100;
+        meter.value = percent;
+        meter.setAttribute("aria-label", "ตำแหน่งในช่วง Roll");
+        line.append(meter, percent + "% · " + (value === max ? "ค่าสูงสุด" : "อีก " + number(max - value) + " ถึงค่าสูงสุด"));
+      }
+    }
+    itemTip.append(line);
   }
-  slot.setAttribute("aria-describedby", runeTip.id);
-  runeTip.hidden = false;
+  slot.setAttribute("aria-describedby", itemTip.id);
+  itemTip.hidden = false;
   const rect = slot.getBoundingClientRect();
-  const left = rect.left + (rect.width - runeTip.offsetWidth) / 2;
-  const above = rect.top - runeTip.offsetHeight - 9;
-  runeTip.style.left = Math.max(8, Math.min(left, innerWidth - runeTip.offsetWidth - 8)) + "px";
-  runeTip.style.top = (above >= 8 ? above : rect.bottom + 9) + "px";
+  const left = rect.left + (rect.width - itemTip.offsetWidth) / 2;
+  const above = rect.top - itemTip.offsetHeight - 9;
+  itemTip.style.left = Math.max(8, Math.min(left, innerWidth - itemTip.offsetWidth - 8)) + "px";
+  itemTip.style.top = (above >= 8 ? above : Math.max(8, Math.min(rect.bottom + 9, innerHeight - itemTip.offsetHeight - 8))) + "px";
 }
-window.addEventListener("resize", hideRuneTip);
-window.addEventListener("scroll", hideRuneTip, true);
-document.addEventListener("keydown", event => { if (event.key === "Escape") hideRuneTip(); });
+window.addEventListener("resize", hideItemTip);
+window.addEventListener("scroll", hideItemTip, true);
+document.addEventListener("keydown", event => { if (event.key === "Escape") hideItemTip(); });
 document.addEventListener("pointerdown", event => {
-  if (activeSocket && !activeSocket.contains(event.target)) hideRuneTip();
+  if (tipAnchor && !tipAnchor.contains(event.target)) hideItemTip();
 });
+
+function bindTip(slot, description, effects) {
+  const show = () => showItemTip(slot, description, effects);
+  slot.addEventListener("pointerenter", event => { if (event.pointerType === "mouse") show(); });
+  slot.addEventListener("pointerleave", event => {
+    if (event.pointerType === "mouse" && tipAnchor === slot) hideItemTip();
+  });
+  slot.addEventListener("focus", show);
+  slot.addEventListener("click", show);
+  slot.addEventListener("blur", () => { if (tipAnchor === slot) hideItemTip(); });
+}
+
+function attachRollTip(row, mod) {
+  const badge = row.querySelector(".gear-tier");
+  if (badge) badge.removeAttribute("title");
+  row.tabIndex = 0;
+  row.classList.add("roll-info");
+  const kind = mod.type === "P" ? "Prefix" : mod.type === "S" ? "Suffix" : "Explicit";
+  const effects = [kind + (mod.tier ? " · " + mod.tier : "") + (mod.estimated ? " · ช่วงจาก RePoE" : " · ช่วงจากไอเทม")];
+  const unit = mod.rolls.length === 1 && mod.text.includes("%") ? "%" : "";
+  for (const roll of mod.rolls) effects.push({ ...roll, unit });
+  bindTip(row, mod.text, effects);
+}
 
 function renderSockets(art, item) {
   if (!item.socketCount) return;
@@ -2651,14 +2764,7 @@ function renderSockets(art, item) {
       }
     }
     slot.setAttribute("aria-label", description);
-    const show = () => showRuneTip(slot, description, effects);
-    slot.addEventListener("pointerenter", event => { if (event.pointerType === "mouse") show(); });
-    slot.addEventListener("pointerleave", event => {
-      if (event.pointerType === "mouse" && activeSocket === slot) hideRuneTip();
-    });
-    slot.addEventListener("focus", show);
-    slot.addEventListener("click", show);
-    slot.addEventListener("blur", () => { if (activeSocket === slot) hideRuneTip(); });
+    bindTip(slot, description, effects);
     group.append(slot);
   }
   art.append(group);
@@ -2678,6 +2784,7 @@ function parseOffhandItem(raw, dps = getDps(parseWeapon(raw))) {
   const name = lines.slice(rarity + 1, separator).join(" · ") || itemClass;
   const pool = /rare|magic|แรร์|เมจิก/i.test(lines[rarity]) ? affixPool(name) : [];
   let header = "";
+  let group = 0;
   const stats = new Map();
   const mods = [];
   const details = [];
@@ -2698,7 +2805,7 @@ function parseOffhandItem(raw, dps = getDps(parseWeapon(raw))) {
   for (const rawLine of lines.slice(separator + 1)) {
     currentMod = null;
     if (/^-{4,}$/.test(rawLine)) { header = ""; continue; }
-    if (/^\{.*\}$/.test(rawLine)) { header = rawLine; runeHeaderUsed = false; continue; }
+    if (/^\{.*\}$/.test(rawLine)) { header = rawLine; group++; runeHeaderUsed = false; continue; }
     if (/^unidentified$/i.test(rawLine)) continue;
     const original = cleanOffhandLine(rawLine).replace(/\s*\((?:เสริม|รูน|อักขระ|โดยนัย|ม็อดติดตัว|ม็อดหลัก|แตกหัก|คราฟท์)\)/g, "").trim();
     const sockets = /^(?:sockets?|จำนวนรู|รู|รูใส่ของ)\s*:\s*(.*)$/i.exec(original);
@@ -2733,7 +2840,8 @@ function parseOffhandItem(raw, dps = getDps(parseWeapon(raw))) {
     if (property && /^(?:(?:physical|fire|cold|lightning|elemental|chaos) damage|attacks per second|critical hit chance|quality|weapon range|requires|item level|sockets|rarity|item class|stack size|energy shield recharge rate)$/i.test(propertyKey)) continue;
     if (!line) continue;
     mods.push(original);
-    currentMod = { text: original, keys: [], tier: affixLabel(header, rawLine, line, pool) };
+    if (!header) group++;
+    currentMod = { text: original, keys: [], group, ...inspectAffix(header, rawLine, line, pool) };
     modRows.push(currentMod);
     const damage = offhandFlatDamage.exec(line);
     if (damage) {
@@ -2783,6 +2891,7 @@ function parseOffhandItem(raw, dps = getDps(parseWeapon(raw))) {
   }
   return {
     name, itemClass, family: offhandFamily(itemClass), stats, mods, details, modRows, socketCount, socketMods, unidentified, isWeapon: Boolean(dps),
+    affixCounts: countAffixes(lines[rarity], itemClass, modRows, lines, unidentified),
     added: [...flats.values()].reduce((sum, [min, max]) => sum + min / 2 + max / 2, 0)
   };
 }
@@ -2832,7 +2941,7 @@ function renderPreview(label, item, other) {
   const preview = label.closest(".gear-preview");
   preview.hidden = !item;
   const art = preview.querySelector(".gear-art");
-  if (activeSocket && art.contains(activeSocket)) hideRuneTip();
+  if (tipAnchor && preview.contains(tipAnchor)) hideItemTip();
   const properties = preview.querySelector(".gear-properties");
   const lines = preview.querySelector(".gear-lines");
   const totals = preview.querySelector(".weapon-totals");
@@ -2865,6 +2974,7 @@ function renderPreview(label, item, other) {
       if (row.className) row.prepend(row.className === "pos" ? "↑ " : "↓ ");
     }
     parent.append(row);
+    return row;
   }
   append(properties, item.itemClass);
   if (totals && item.ranges) {
@@ -2889,7 +2999,11 @@ function renderPreview(label, item, other) {
     for (const detail of item.details) append(requirements, detail);
     properties.append(requirements);
   }
-  for (const mod of item.modRows) append(lines, mod.text, mod.keys, mod.tier);
+  for (const mod of item.modRows) {
+    const row = append(lines, mod.text, mod.keys, mod.tier);
+    if (mod.rolls?.length) attachRollTip(row, mod);
+  }
+  showAffixCounts(lines, item.affixCounts);
 }
 
 let offhandRefresh;
