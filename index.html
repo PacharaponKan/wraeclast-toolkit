@@ -910,6 +910,8 @@ footer{margin-top:11px}
 }
 
 
+.gear-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;font-size:14px}.gear-controls a{color:#edc392;text-decoration:underline}.gear-controls select{margin-left:6px}#gear-res{white-space:pre-line;font-size:14px;line-height:1.75;margin:10px 0}.offhand-table tr.priority th{color:#f6c48b;box-shadow:inset 3px 0 #ce9b61;padding-left:10px}
+
 </style>
 </head>
 <body>
@@ -1076,7 +1078,7 @@ footer{margin-top:11px}
     <p class="nav-label">เครื่องมือ</p>
     <nav class="nav" aria-label="เครื่องมือ">
       <a href="#dps" data-route="dps" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#sword"/></svg>Weapon DPS<svg class="icon nav-arrow" aria-hidden="true"><use href="#chev"/></svg></a>
-      <a href="#offhand" data-route="offhand"><svg class="icon" aria-hidden="true"><use href="#swap"/></svg>Off-hand<svg class="icon nav-arrow" aria-hidden="true"><use href="#chev"/></svg></a>
+      <a href="#offhand" data-route="offhand"><svg class="icon" aria-hidden="true"><use href="#swap"/></svg>Gear Compare<svg class="icon nav-arrow" aria-hidden="true"><use href="#chev"/></svg></a>
       <a href="#regex" data-route="regex"><svg class="icon" aria-hidden="true"><use href="#regex-icon"/></svg>Regex Builder<svg class="icon nav-arrow" aria-hidden="true"><use href="#chev"/></svg></a>
       <a href="#resistance" data-route="resistance"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg>Resistance<svg class="icon nav-arrow" aria-hidden="true"><use href="#chev"/></svg></a>
       <a href="#bases" data-route="bases"><svg class="icon" aria-hidden="true"><use href="#base-icon"/></svg>Base Items<svg class="icon nav-arrow" aria-hidden="true"><use href="#chev"/></svg></a>
@@ -1154,7 +1156,7 @@ footer{margin-top:11px}
       <div id="dps" class="workhead">
         <div><h2 id="dps-heading">เปรียบเทียบอาวุธ</h2><p>ชี้อาวุธในเกม กด <kbd>Ctrl</kbd> + <kbd>C</kbd> แล้ววางในช่อง A หรือ B ใช้ได้ทั้งไทยและอังกฤษ</p></div>
         <div class="actions">
-          <a href="#offhand" class="btn ghost">เทียบโล่ / ซองธนู</a>
+          <a href="#offhand" class="btn ghost">เทียบชุด / มือรอง</a>
           <button class="btn ghost" id="load-example" type="button"><svg class="icon sm" aria-hidden="true"><use href="#flask"/></svg>ดูตัวอย่าง</button>
           <button class="btn ghost" id="swap-weapons" type="button"><svg class="icon sm" aria-hidden="true"><use href="#swap"/></svg>สลับ A / B</button><button class="btn compact-jump" type="button" data-jump="dps-result">ดูผล</button>
         </div>
@@ -1297,8 +1299,8 @@ footer{margin-top:11px}
     </section>
     <section id="view-offhand" aria-labelledby="offhand-heading" hidden>
       <div class="workhead" id="offhand">
-        <div><h2 id="offhand-heading">เทียบของมือรองและสเตตัส</h2><p>ชี้ไอเทมในเกม กด <kbd>Ctrl</kbd> + <kbd>C</kbd> แล้ววางของเดิมกับของใหม่</p></div>
-        <div class="actions"><label class="sr-only" for="offhand-example">ประเภทตัวอย่าง</label><select id="offhand-example" class="field offhand-examples"><option value="shield">ตัวอย่างโล่</option><option value="quiver">ตัวอย่างซองธนู</option><option value="focus">ตัวอย่าง Focus</option></select><button class="btn ghost" type="button" id="offhand-demo">โหลดตัวอย่าง</button><button class="btn compact-jump" type="button" data-jump="offhand-result">ดูผล</button></div>
+        <div><h2 id="offhand-heading">เปรียบเทียบอุปกรณ์</h2><p>ชี้ไอเทมในเกม กด <kbd>Ctrl</kbd> + <kbd>C</kbd> แล้ววางไอเทมไทยหรืออังกฤษ</p></div>
+        <div class="actions"><label class="sr-only" for="offhand-example">ประเภทตัวอย่าง</label><select id="offhand-example" class="field offhand-examples"><option value="shield">ตัวอย่างโล่</option><option value="quiver">ตัวอย่างซองธนู</option><option value="focus">ตัวอย่าง Focus</option><option value="boots">ตัวอย่างรองเท้า</option><option value="ring">ตัวอย่างแหวน</option></select><button class="btn ghost" type="button" id="offhand-demo">โหลดตัวอย่าง</button><button class="btn compact-jump" type="button" data-jump="offhand-result">ดูผล</button></div>
       </div>
       <div class="offhand-pair" id="offhand-pair"></div>
       <section class="panel offhand-bow" id="offhand-bow-box" aria-labelledby="offhand-bow-label" hidden>
@@ -1312,7 +1314,12 @@ footer{margin-top:11px}
         <p class="status-line" id="offhand-bow-status" role="status"></p>
       </section>
       <section class="panel offhand-result" id="offhand-result" tabindex="-1" aria-labelledby="offhand-result-title">
-        <div class="offhand-result-head"><h3 id="offhand-result-title">ของใหม่ให้อะไรเพิ่ม?</h3><p class="status-line" id="offhand-summary" aria-live="polite">วางไอเทมภาษาอังกฤษทั้งสองชิ้นเพื่อเทียบ</p></div>
+        <div class="offhand-result-head"><h3 id="offhand-result-title">ของใหม่ให้อะไรเพิ่ม?</h3><p class="status-line" id="offhand-summary" aria-live="polite">วางของเดิมใน A และของใหม่ใน B</p></div>
+        <div class="gear-controls">
+          <label>เน้นการป้องกัน <select id="gear-build" class="field offhand-examples"><option>Hybrid</option><option>Armour</option><option>Evasion</option><option>Energy Shield</option></select></label>
+          <a href="#resistance">กรอกค่าต้านทานปัจจุบันใน Resistance</a>
+        </div>
+        <p id="gear-res" aria-live="polite" hidden></p>
         <p class="offhand-advice" id="offhand-advice" hidden></p>
         <table class="result-table offhand-table" id="offhand-table" hidden>
           <thead><tr><th scope="col">สเตตัสจากไอเทม</th><th scope="col">A เดิม</th><th scope="col">B ใหม่</th><th scope="col">ต่างกัน</th></tr></thead>
@@ -1366,7 +1373,7 @@ const routes = {
   dps: ["Weapon DPS", "วางข้อความอาวุธจากเกม แล้วเทียบ DPS แยกตามประเภทดาเมจ"],
   regex: ["Regex Builder", "กรองม็อด Waystone และหาไอเทมใน Stash หรือร้านค้า"],
   bases: ["Base Items", "ดูเบสอุปกรณ์ตามประเภท เลเวล และสเตตัสที่บิลด์ต้องการ"],
-  offhand: ["Off-hand Compare", "ดูผลต่างของโล่ ซองธนู Focus และอุปกรณ์อื่นจากข้อความไอเทม"],
+  offhand: ["Gear Compare", "เทียบหมวก เสื้อ ถุงมือ รองเท้า แหวน สร้อย เข็มขัด และของมือรอง"],
   resistance: ["Resistance", "ดูว่าต้องเติมค่าต้านทานอีกเท่าไรหลังสลับอุปกรณ์"]
 };
 
@@ -2330,7 +2337,49 @@ function cleanOffhandLine(line) {
     .replace(/\s+/g, " ").trim();
 }
 
+const gearSlots = [
+  [/helmets?|หมวก/i, "หมวก"], [/body armou?rs?|เสื้อเกราะ/i, "เสื้อเกราะ"],
+  [/gloves?|ถุงมือ/i, "ถุงมือ"], [/boots?|รองเท้า/i, "รองเท้า"],
+  [/^rings?$|แหวน/i, "แหวน"], [/amulets?|สร้อย/i, "สร้อย"],
+  [/belts?|เข็มขัด/i, "เข็มขัด"], [/quivers?|ซองธนู/i, "quiver"],
+  [/โล่|บัคเลอร์|ทาร์จ/, "shield"], [/โฟกัส|คทา|ไม้กายสิทธิ์/, "caster"]
+];
+const gearThai = new Map(Object.entries({
+  "เกราะ":"Armour", "ค่าเกราะ":"Armour", "การหลบหลีก":"Evasion", "อัตราการหลบหลีก":"Evasion",
+  "โล่พลังงาน":"Energy Shield", "โอกาสบล็อค":"Chance to Block", "โอกาสบล็อก":"Chance to Block",
+  "วอร์ดอักขระ":"Runic Ward", "สปิริต":"Spirit", "พลังชีวิตสูงสุด":"maximum Life",
+  "มานาสูงสุด":"maximum Mana", "ค่าคุณสมบัติทั้งหมด":"all Attributes", "ค่าคุณสมบัติทุกชนิด":"all Attributes",
+  "ความแม่นยำ":"Accuracy Rating", "ความเร็วในการเคลื่อนที่":"Movement Speed",
+  "ความเร็วในการโจมตี":"Attack Speed", "ความเร็วในการร่าย":"Cast Speed",
+  "ความเสียหายเวท":"Spell Damage", "ความเร็วโพรเจกไทล์":"Projectile Speed",
+  "โอกาสปะทะคริติคอล":"Critical Hit Chance", "โบนัสความเสียหายคริติคอล":"Critical Damage Bonus",
+  "ไฟ":"Fire", "น้ำแข็ง":"Cold", "สายฟ้า":"Lightning", "เคออส":"Chaos",
+  "ทุกธาตุ":"all Elemental", "กายภาพ":"Physical"
+}));
+
+function gearLine(line) {
+  const compact = line.replace(/\s/g, "");
+  const property = /^([^:]+):(.+)$/.exec(compact);
+  if (property && gearThai.has(property[1])) return gearThai.get(property[1]) + ": " + property[2];
+  const resist = /^ค่าต้านทาน(สูงสุด)?(ทุกธาตุ|ไฟ|น้ำแข็ง|สายฟ้า|เคออส)(?:และ(ไฟ|น้ำแข็ง|สายฟ้า|เคออส))?([+−-]?\d+%)$/.exec(compact);
+  if (resist) {
+    const types = gearThai.get(resist[2]) + (resist[3] ? " and " + gearThai.get(resist[3]) : "");
+    return resist[4] + " to " + (resist[1] ? "maximum " : "") + types + " Resistance";
+  }
+  const scalar = /^(เพิ่ม|ลด)(.+?)(\d+(?:\.\d+)?)%$/.exec(compact);
+  if (scalar && gearThai.has(scalar[2])) return scalar[3] + (scalar[1] === "เพิ่ม" ? "% increased " : "% reduced ") + gearThai.get(scalar[2]);
+  const bonus = /^(.+?)([+−-]\d+)$/.exec(compact);
+  if (bonus && (gearThai.has(bonus[1]) || /^(Strength|Dexterity|Intelligence)$/i.test(bonus[1]))) {
+    return bonus[2] + " to " + (gearThai.get(bonus[1]) || bonus[1]);
+  }
+  const flat = /^เสริมความเสียหาย(กายภาพ|ไฟ|น้ำแข็ง|สายฟ้า|เคออส)(\d+)ถึง(\d+)ให้กับการโจมตี(?:ด้วยธนู)?$/.exec(compact);
+  if (flat) return "Adds " + flat[2] + " to " + flat[3] + " " + gearThai.get(flat[1]) + " Damage to Attacks";
+  return line;
+}
+
 function offhandFamily(itemClass) {
+  const slot = gearSlots.find(([pattern]) => pattern.test(itemClass));
+  if (slot) return slot[1];
   if (/quivers?/i.test(itemClass)) return "quiver";
   if (/shield|buckler|targe/i.test(itemClass)) return "shield";
   if (/foci|focus|sceptre|scepter|wand|staff|staves/i.test(itemClass) && !/quartersta/i.test(itemClass)) return "caster";
@@ -2338,7 +2387,10 @@ function offhandFamily(itemClass) {
 }
 
 function parseOffhandItem(raw) {
-  const lines = raw.split(/\r\n?|\n/).map(line => line.trim()).filter(Boolean);
+  const lines = raw.replaceAll("：", ":").replaceAll("\u200b", "").split(/\r\n?|\n/).map(line => line.trim()
+    .replace(/^(?:ประเภท|คลาส|ชนิด|หมวดหมู่)(?:ของ)?ไอเทม\s*:/, "Item Class:")
+    .replace(/^(?:ระดับ)?ความหายาก\s*:/, "Rarity:")
+    .replace(/^ยังไม่(?:ได้)?ระบุ(?:ไอเทม)?$/, "Unidentified")).filter(Boolean);
   const classes = lines.filter(line => /^Item Class\s*:/i.test(line));
   const rarity = lines.findIndex(line => /^Rarity\s*:/i.test(line));
   const separator = lines.findIndex((line, index) => index > rarity && /^-{4,}$/.test(line));
@@ -2358,7 +2410,9 @@ function parseOffhandItem(raw) {
 
   for (const rawLine of lines.slice(separator + 1)) {
     if (/^(?:-{4,}|\{.*\}|unidentified)$/i.test(rawLine)) continue;
-    const line = cleanOffhandLine(rawLine);
+    const original = cleanOffhandLine(rawLine).replace(/\s*\((?:เสริม|รูน|อักขระ|โดยนัย|ม็อดติดตัว|ม็อดหลัก|แตกหัก|คราฟท์)\)/g, "").trim();
+    if (/^(?:ต้องการ|คุณภาพ|จำนวนรู|รู|เลเวลไอเทม|ไอเทมเลเวล|ความเสียหาย.+|โอกาสปะทะคริติคอล|จำนวนครั้งการโจมตีต่อวินาที)\s*:/.test(original)) continue;
+    const line = gearLine(original);
     const property = /^([^:]+):\s*(.+)$/.exec(line);
     const propertyKey = property?.[1].toLowerCase();
     const metric = offhandProperties.get(propertyKey);
@@ -2369,7 +2423,7 @@ function parseOffhandItem(raw) {
     }
     if (property && /^(?:(?:physical|fire|cold|lightning|elemental|chaos) damage|attacks per second|critical hit chance|quality|weapon range|requires|item level|sockets|rarity|item class|stack size|energy shield recharge rate)$/i.test(propertyKey)) continue;
     if (!line) continue;
-    mods.push(line);
+    mods.push(original);
     const damage = offhandFlatDamage.exec(line);
     if (damage) {
       const type = offhandFlatTypes.find(type => type.toLowerCase() === damage[3].toLowerCase());
@@ -2419,6 +2473,14 @@ function parseOffhandItem(raw) {
 }
 
 const offhandExamples = {
+  boots: [
+    "ประเภทไอเทม: รองเท้า\nระดับความหายาก: แรร์\nรองเท้าคู่เดิม\n--------\nเกราะ: 150\n--------\nพลังชีวิตสูงสุด +80\nค่าต้านทาน ไฟ +35%\nเพิ่มความเร็วในการเคลื่อนที่ 20%",
+    "Item Class: Boots\nRarity: Rare\nTrail Boots\n--------\nArmour: 220\n--------\n+55 to maximum Life\n+20% to Fire Resistance\n30% increased Movement Speed"
+  ],
+  ring: [
+    "Item Class: Rings\nRarity: Rare\nRuby Ring\n--------\n+24% to Fire Resistance (implicit)\n+15 to Strength",
+    "ประเภทไอเทม: แหวน\nความหายาก: แรร์\nแหวนวงใหม่\n--------\nค่าต้านทาน ทุกธาตุ +12%\nพลังชีวิตสูงสุด +65"
+  ],
   shield: [
     "Item Class: Tower Shields\nRarity: Rare\nTraining A\nRonda Shield\n--------\nChance to Block: 32%\nArmour: 141 (augmented)\n--------\n+22% to Cold Resistance\n+38 to maximum Life\nGrants Skill: Raise Shield",
     "Item Class: Crest Shields\nRarity: Rare\nTraining B\nCrest Shield\n--------\nChance to Block: 27%\nArmour: 102\nEnergy Shield: 49\n--------\n+18% to all Elemental Resistances\n+51 to maximum Life\nGrants Skill: Raise Shield"
@@ -2436,11 +2498,11 @@ const offhandExamples = {
 function offhandModDifference(first, second) {
   const remaining = new Map();
   for (const line of second) {
-    const key = line.toLowerCase();
+    const key = gearLine(line).toLowerCase();
     remaining.set(key, (remaining.get(key) || 0) + 1);
   }
   return first.filter(line => {
-    const key = line.toLowerCase();
+    const key = gearLine(line).toLowerCase();
     if (!remaining.get(key)) return true;
     remaining.set(key, remaining.get(key) - 1);
     return false;
@@ -2463,6 +2525,8 @@ function openOffhand() {
   };
   const offhandKey = "wraeclast-toolkit-offhand";
   const pair = byId("offhand-pair");
+  const build = byId("gear-build");
+  build.addEventListener("change", update);
   const bowInput = byId("offhand-bow");
   let isDemo = false;
   for (const id of ids) {
@@ -2474,7 +2538,7 @@ function openOffhand() {
       (id === "a" ? "ของที่ใช้อยู่" : "ของที่จะเทียบ") + '</h3></div>' +
       '<label class="weapon-name" for="offhand-item-' + id + '" id="offhand-name-' + id + '">ข้อความไอเทม ' + letter + '</label>' +
       '<textarea class="item-text" id="offhand-item-' + id + '" aria-describedby="offhand-status-' + id +
-      '" spellcheck="false" maxlength="24000" placeholder="วางข้อความไอเทมภาษาอังกฤษ"></textarea>' +
+      '" spellcheck="false" maxlength="24000" placeholder="วางข้อความไอเทมไทยหรืออังกฤษ"></textarea>' +
       '<div class="card-actions"><button class="btn" type="button" id="offhand-paste-' + id + '">' + icon("clipboard") +
       'วางไอเทม</button><button class="btn ghost icononly" type="button" id="offhand-clear-' + id + '" aria-label="ล้างไอเทม ' + letter + '">' +
       icon("trash") + '</button></div><p class="status-line" id="offhand-status-' + id + '" role="status"></p>';
@@ -2487,6 +2551,7 @@ function openOffhand() {
       if (typeof saved?.fields?.[index] === "string") input.value = saved.fields[index].slice(0, input.maxLength);
     }
     isDemo = saved?.demo === true;
+    if (Array.from(build.options).some(option => option.value === saved?.build)) build.value = saved.build;
   } catch { /* The comparator also works without storage. */ }
 
   function renderModList(id, lines) {
@@ -2499,13 +2564,49 @@ function openOffhand() {
     }
   }
 
+  function priority(label) {
+    const defenses = build.value === "Hybrid" ? ["Armour", "Evasion", "Energy Shield"] : [build.value];
+    return defenses.some(name => label === name + " บนไอเทม");
+  }
+
+  function renderResistance(left, right) {
+    const result = byId("gear-res");
+    const lines = [];
+    let warning = false;
+    const target = resTarget.valueAsNumber;
+    for (const element of elements) {
+      const key = element + " Resistance";
+      const delta = (right.stats.get(key)?.value || 0) - (left.stats.get(key)?.value || 0);
+      if (!delta) continue;
+      const input = document.querySelector('#res-rows [data-element="' + element + '"] [data-number=current]');
+      const current = input.valueAsNumber;
+      if (!input.validity.valid || !Number.isFinite(current)) {
+        lines.push(element + " " + signed(delta) + " จุด · กรอกค่าก่อนติดเพดานใน Resistance เพื่อดูยอดใหม่");
+        continue;
+      }
+      const after = current + delta;
+      let message = element + " " + number(current) + "% → " + number(after) + "%";
+      if (resTarget.validity.valid && after < target) {
+        warning = true;
+        message += " · ขาดอีก " + number(target - after) + " จุดถึงเป้า " + number(target) + "%";
+      }
+      lines.push(message);
+    }
+    result.hidden = !lines.length;
+    result.className = warning ? "neg" : "";
+    result.textContent = lines.join("\n");
+  }
+
   function renderTable(left, right) {
     const body = byId("offhand-rows");
     body.replaceChildren();
     const metricNames = [...new Set([...left.stats.keys(), ...right.stats.keys()])];
+    metricNames.sort((a,b) => Number(priority(b)) - Number(priority(a)));
+    const changes = [];
     const format = metric => metric ? metric.range ? metric.range.map(number).join("–") : number(metric.value) + metric.unit : "—";
     for (const label of metricNames) {
       const row = body.insertRow();
+      row.classList.toggle("priority", priority(label));
       const title = document.createElement("th");
       title.scope = "row";
       title.textContent = label;
@@ -2515,6 +2616,9 @@ function openOffhand() {
       const unit = (a || b).unit;
       const delta = (b?.value ?? 0) - (a?.value ?? 0);
       const known = (!left.unidentified || a) && (!right.unidentified || b);
+      if (known && delta && (priority(label) || /^(Maximum Life|Movement Speed|Block )/.test(label))) {
+        changes.push(label.split(" บนไอเทม")[0].replace(" (ม็อด)", "") + " " + signed(delta) + (unit ? " จุด" : ""));
+      }
       row.insertCell().textContent = format(a);
       row.insertCell().textContent = format(b);
       const difference = row.insertCell();
@@ -2522,6 +2626,7 @@ function openOffhand() {
       difference.className = known && delta > 0 ? "pos" : known && delta < 0 ? "neg" : "";
     }
     byId("offhand-table").hidden = metricNames.length === 0;
+    return changes.join(" · ");
   }
 
   function renderEstimate(left, right) {
@@ -2556,7 +2661,7 @@ function openOffhand() {
       const warning = Boolean(field.value.trim() && !item);
       const status = byId("offhand-status-" + id);
       status.textContent = item ? item.itemClass + (isDemo ? " · ตัวอย่าง" : "") :
-        warning ? "คัดลอกไอเทมภาษาอังกฤษทั้งชิ้นจากเกมหรือ Trade ให้มี Item Class กับ Rarity" : "รอข้อความไอเทม";
+        warning ? "คัดลอกไอเทมทั้งชิ้นให้มีประเภทและระดับความหายาก" : "รอข้อความไอเทม";
       status.classList.toggle("error", warning);
       field.setAttribute("aria-invalid", String(warning));
       byId("offhand-name-" + id).textContent = item?.name || "ข้อความไอเทม " + id.toUpperCase();
@@ -2564,6 +2669,7 @@ function openOffhand() {
       return item;
     });
     const ready = Boolean(a && b);
+    byId("gear-res").hidden = true;
     const pairIsQuiver = a?.family === "quiver" && b?.family === "quiver";
     byId("offhand-bow-box").hidden = !(pairIsQuiver || (!ready && (a?.family === "quiver" || b?.family === "quiver")));
     if (!byId("offhand-bow-box").hidden) renderEstimate(pairIsQuiver ? a : null, pairIsQuiver ? b : null);
@@ -2572,21 +2678,23 @@ function openOffhand() {
     byId("offhand-unidentified").hidden = !(a?.unidentified || b?.unidentified);
     byId("offhand-advice").hidden = !ready;
     byId("offhand-summary").textContent = ready ? "ผลต่างเป็น B เทียบกับ A · pp คือจุดเปอร์เซ็นต์ · avg คือค่าเฉลี่ย" :
-      "วางไอเทมภาษาอังกฤษทั้งสองชิ้นเพื่อเทียบ";
+      "วางของเดิมใน A และของใหม่ใน B";
     if (!ready) {
       byId("offhand-table").hidden = true;
       return;
     }
-    byId("offhand-advice").textContent = a.isWeapon && b.isWeapon ? advice.weapon :
-      a.family === b.family ? advice[a.family] : advice.other;
-    renderTable(a, b);
+    const changes = renderTable(a, b);
+    const mismatch = a.family !== b.family && !(a.isWeapon && b.isWeapon);
+    const hint = a.isWeapon && b.isWeapon ? advice.weapon : advice[a.family] || advice.other;
+    byId("offhand-advice").textContent = mismatch ? "อุปกรณ์คนละประเภท ตรวจช่องสวมใส่ก่อนเปลี่ยน" : changes || hint;
+    if (!mismatch && !a.unidentified && !b.unidentified) renderResistance(a, b);
     renderModList("a", offhandModDifference(a.mods, b.mods));
     renderModList("b", offhandModDifference(b.mods, a.mods));
   }
 
   function update() {
     render();
-    try { localStorage.setItem(offhandKey, JSON.stringify({ fields: [...fields, bowInput].map(input => input.value), demo: isDemo })); }
+    try { localStorage.setItem(offhandKey, JSON.stringify({ fields: [...fields, bowInput].map(input => input.value), demo: isDemo, build: build.value })); }
     catch { /* The comparator also works without storage. */ }
   }
 
