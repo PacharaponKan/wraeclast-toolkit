@@ -1056,6 +1056,36 @@ button.item-socket{padding:0;min-height:0;cursor:help}
   #view-character #ch-class{width:calc(100% - 90px)}
   .ch-panel p{margin:6px 0}
 }
+#pob-top,#pb-result:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-bottom:24px}
+#pob-top{grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:20px}
+#pob-top [aria-pressed=true],#pb-import{color:#20170d;background:var(--gold)}
+#pob-top :is(p,small,label),#pb-message,#pb-result small{color:var(--muted);font-size:14px;line-height:1.55}
+#pb-code{display:block;width:100%;height:80px;margin:5px 0 10px;font:13px/1.45 monospace;overflow-wrap:anywhere}
+#pb-message:not(:empty){margin-top:8px;color:var(--gold)}
+#pb-title{margin:16px 0 8px;font-size:23px;overflow-wrap:anywhere}
+#pb-stats{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#pb-stats b{color:var(--text)}
+#pb-result .ch-head{border-bottom:1px solid var(--line2);padding-bottom:9px}
+#pb-result .ch-head span{overflow-wrap:anywhere}
+#pb-board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(6,1fr);aspect-ratio:8/6;gap:5px;margin:16px auto;max-width:570px;grid-template-areas:"main main . helm helm . off off" "main main . helm helm . off off" "main main . body body neck off off" "main main left body body right off off" ". gloves gloves body body boots boots ." ". gloves gloves belt belt boots boots ."}
+#pb-board button,#pb-more button{position:relative;border-radius:7px;border:1px solid var(--line);background:#121311;color:var(--gold);padding:2px;min-width:0;min-height:0;cursor:pointer;overflow:hidden;font-size:12px;overflow-wrap:anywhere}
+#pb-board button:disabled{color:var(--muted);opacity:.62;cursor:default}
+#pb-board button:is([aria-pressed=true],:enabled:hover),#pb-more button[aria-pressed=true]{border-color:var(--gold);background:#2a231b}
+#pb-board .item-art{position:absolute;inset:4%;width:92%;height:92%;object-fit:contain;margin:0;background:none;border:none}
+#pb-board img+span{visibility:hidden}
+#pb-more{display:flex;gap:6px;flex-wrap:wrap}
+#pb-more button{padding:5px 9px}
+#pb-description{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.55;margin-top:14px}
+#pb-description strong{color:#ffd477;display:block;font-size:18px}
+#pb-gems{columns:2 190px;column-gap:12px}
+#pb-gems article,#pb-description:not(:empty){background:var(--panel);padding:13px;border:1px solid var(--line);border-radius:8px;break-inside:avoid;margin-bottom:12px;overflow-wrap:anywhere}
+#pb-gems article.main{border-color:var(--gold-deep)}
+#pb-gems article div{display:flex;justify-content:space-between;gap:6px;color:#aacdf6;font-size:15px;padding:3px 0}
+#pb-gems article div:first-of-type{color:var(--gold);font-weight:600}
+#pb-gems article div+div{margin-left:5px;border-left:1px solid #665842;padding-left:9px}
+#pb-gems article div small{white-space:nowrap}
+#pb-gems .disabled{opacity:.65}
+@media(max-width:900px){#pob-top,#pb-result:not([hidden]){grid-template-columns:minmax(0,1fr);gap:15px}#pob-top{padding:14px}#pb-board{gap:3px}#pb-board button{font-size:11px}}
 
 </style>
 </head>
@@ -1478,7 +1508,23 @@ button.item-socket{padding:0;min-height:0;cursor:help}
         </details>
       </section>
       <p class="note"><svg class="icon sm" aria-hidden="true"><use href="#info"/></svg><span><a href="https://poe2db.tw/us/Quivers" target="_blank" rel="noopener">ม็อดซองธนู</a> · <a href="https://poe2db.tw/us/Block" target="_blank" rel="noopener">วิธีทำงานของ Block</a> · <a href="https://poe2db.tw/us/Dual_Wielding" target="_blank" rel="noopener">Dual Wield</a></span></p>
-    </section><section id="view-character" hidden>
+    </section><section id="view-character" hidden><div id="pob-top">
+<div>
+<div class="actions"><button class="btn" id="pb-manual" aria-pressed="true">ชุดของฉัน</button><button class="btn" id="pb-view" aria-pressed="false" hidden>บิลด์ PoB</button></div>
+<div id="pb-summary" hidden><h2 id="pb-title"></h2><div id="pb-stats"></div><small>ค่าตามที่บันทึกใน PoB · ไม่คำนวณใหม่เมื่อแก้ชุดของฉัน</small></div>
+<p id="pb-help">ใน Path of Building เลือก Import/Export Build → Generate → Copy หรือกด Copy บน pobb.in แล้ววางโค้ดที่นี่</p>
+</div>
+<div><label for="pb-code">Path of Building</label>
+<textarea class="item-text" id="pb-code" spellcheck="false" maxlength="1500000" placeholder="วางโค้ด PoB เช่น eN… หรือ XML"></textarea>
+<div class="actions"><button class="btn" id="pb-import">นำเข้าบิลด์</button><button class="btn ghost" id="pb-copy" hidden>คัดลอกโค้ด</button><button class="btn ghost" id="pb-remove" hidden>ลบบิลด์</button></div>
+<div id="pb-message" role="status"></div></div>
+</div>
+<div id="pb-result" hidden>
+<section><div class="ch-head"><strong>Gear</strong><span id="pb-itemset"></span></div>
+<div id="pb-board"></div><div id="pb-more"></div><div id="pb-description" aria-live="polite"></div></section>
+<section><div class="ch-head"><strong>Gems</strong><span id="pb-skillset"></span></div><div id="pb-gems"></div></section>
+</div>
+
 <div class="workhead"><div><h2>ชุดสวมใส่</h2><p id="ch-save" role="status">บันทึกอัตโนมัติในเบราว์เซอร์นี้</p></div>
 <div class="actions"><input id="ch-name" class="field" placeholder="ชื่อตัวละคร" maxlength="40" aria-label="ชื่อตัวละคร"><input id="ch-class" class="field" placeholder="คลาส / Ascendancy" maxlength="40" aria-label="คลาส"><input id="ch-level" type="number" min="1" max="100" class="field" placeholder="Lv." aria-label="เลเวล"></div></div>
 <div class="ch-layout">
@@ -3507,6 +3553,165 @@ function initCharacter(){
   refresh();
 }
 initCharacter();
+
+function initPob(){
+  const key="wraeclast-pob-v1", code=byId("pb-code"), msg=byId("pb-message");
+  const manual=document.querySelectorAll("#view-character > :is(.workhead,.ch-layout)");
+  let saved="";
+  const attr=(el,k)=>el?.getAttribute(k)||"";
+  function add(parent,tag,value=""){
+    const el=document.createElement(tag);
+    el.textContent=value;
+    parent.append(el);
+    return el;
+  }
+  function view(on){
+    for(const el of manual)el.hidden=on;
+    byId("pb-result").hidden=byId("pb-summary").hidden=!on;
+    byId("pb-help").hidden=on;
+    for(const id of ["view","remove","copy"])byId("pb-"+id).hidden=!saved;
+    byId("pb-view").setAttribute("aria-pressed",String(on));
+    byId("pb-manual").setAttribute("aria-pressed",String(!on));
+  }
+  async function decode(raw){
+    if(!raw||raw.length>1500000)throw Error();
+    if(raw.startsWith("<"))return raw;
+    const bin=Uint8Array.from(atob(raw.replace(/\s/g,"").replaceAll("-","+").replaceAll("_","/")),c=>c.charCodeAt(0));
+    const reader=new Blob([bin]).stream().pipeThrough(new DecompressionStream("deflate")).getReader();
+    const decoder=new TextDecoder();
+    let size=0,xml="";
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done)return xml+decoder.decode();
+      if((size+=value.length)>6000000){await reader.cancel();throw Error();}
+      xml+=decoder.decode(value,{stream:true});
+    }
+  }
+  function active(parent,tag){
+    const sets=[...parent?.getElementsByTagName(tag)||[]];
+    return sets.find(s=>attr(s,"id")===attr(parent,"active"+tag))||sets[0]||parent;
+  }
+  function render(xml){
+    if(/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(xml))throw Error();
+    const doc=new DOMParser().parseFromString(xml,"application/xml");
+    const root=doc.documentElement,build=root.querySelector(":scope > Build");
+    if(!["PathOfBuilding2","PathOfBuilding"].includes(root.nodeName)||!build||doc.querySelector("parsererror")||doc.getElementsByTagName("*").length>30000)throw Error();
+    const items=root.querySelector("Items"),skills=root.querySelector("Skills");
+    const set=active(items,"ItemSet"),skillset=active(skills,"SkillSet");
+    const groups=[...skillset?.querySelectorAll("Skill")||[]].filter(g=>attr(g,"removed")!=="true");
+    const main=groups[Number(attr(build,"mainSocketGroup"))-1];
+    const ascend=attr(build,"ascendClassName");
+    const name=g=>attr(g,"nameSpec")||attr(g,"skillId")||attr(g,"gemId").split("/").pop();
+    const level=attr(build,"level");
+    byId("pb-title").textContent=[level&&"Lv. "+level,ascend&&ascend!=="None"?ascend:attr(build,"className"),name(main?.querySelector("Gem")),root.nodeName==="PathOfBuilding2"?"PoE 2":"PoE 1"].filter(Boolean).join(" · ");
+    const stats=byId("pb-stats");
+    stats.replaceChildren();
+    const values=new Map([...build.querySelectorAll("PlayerStat")].map(el=>[attr(el,"stat"),attr(el,"value")]));
+    for(const [k,label,unit="",color] of [
+      ["Life","Life","","#ff9595"],["Mana","Mana","","#97bafa"],["EnergyShield","ES"],["TotalEHP","eHP"],
+      ["FireResist","Fire","%","#ff9c72"],["ColdResist","Cold","%","#89caff"],["LightningResist","Lightning","%","#ffdc70"],["ChaosResist","Chaos","%","#d799fc"],
+      ["FullDPS","Full DPS"],["CombinedDPS","Combined DPS"],["TotalDPS","Total DPS"],["Speed","Speed"],["HitChance","Hit","%"],["CritChance","Crit","%"],["CritMultiplier","Crit Multi","×"],["Armour","Armour"],["Evasion","Evasion"]
+    ]){
+      const v=values.get(k);
+      if(!v||!Number.isFinite(+v))continue;
+      const b=add(add(stats,"span",label+" "),"b",Number(v).toLocaleString("en-US",{maximumFractionDigits:2})+unit);
+      if(color)b.style.color=color;
+    }
+    if(!stats.children.length)stats.textContent="ไม่มีค่าสเตตัสในโค้ดนี้";
+    const board=byId("pb-board"),more=byId("pb-more"),detail=byId("pb-description"),gems=byId("pb-gems");
+    for(const el of [board,more,detail,gems])el.replaceChildren();
+    const weapon=attr(set,"weaponSet")||attr(items,"weaponSet")||([set,items].some(x=>attr(x,"useSecondWeaponSet")==="true")?"2":"1");
+    const suffix=weapon==="2"?" Swap":weapon==="3"?" Set 3":"";
+    byId("pb-itemset").textContent=[attr(set,"title"),"Weapon Set "+weapon].filter(Boolean).join(" · ");
+    byId("pb-skillset").textContent=attr(skillset,"title");
+    const index=new Map([...items?.querySelectorAll("Item")||[]].map(el=>[attr(el,"id"),el]));
+    const slots=new Map([...set?.querySelectorAll("Slot")||[]].map(el=>[attr(el,"name"),index.get(attr(el,"itemId"))]));
+    const positions=new Map([["Weapon 1"+suffix,"main"],["Weapon 2"+suffix,"off"],["Helmet","helm"],["Body Armour","body"],["Gloves","gloves"],["Boots","boots"],["Ring 1","left"],["Ring 2","right"],["Amulet","neck"],["Belt","belt"]]);
+    let selected;
+    function slot(label,area,item){
+      const button=add(area?board:more,"button");
+      if(area)button.style.gridArea=area;
+      add(button,"span",label.replace(suffix,""));
+      if(!item){button.disabled=true;return;}
+      const lines=item.textContent.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+      const start=lines.findIndex(s=>/^Rarity:/i.test(s));
+      const count=/rare|unique|relic/i.test(lines[start])?2:1;
+      const title=lines.slice(start+1,start+1+count).join(" · ")||label;
+      button.title=label+" · "+title;
+      button.setAttribute("aria-label",button.title);
+      if(area)showItemArt(button,title);
+      function inspect(){
+        selected?.setAttribute("aria-pressed","false");
+        selected=button;
+        button.setAttribute("aria-pressed","true");
+        detail.replaceChildren();
+        add(detail,"strong",title);
+        add(detail,"small",label+" · "+(lines[start]||""));
+        const mods=lines.slice(start+1+count).filter(s=>! /^(?:Unique ID|Variant|Selected Variant|Source|Base Type Id|Implicits|Crafted|Prefix|Suffix):/i.test(s))
+          .filter(s=>{const variant=/\{variant:([\d,]+)\}/.exec(s);return !variant||!attr(item,"variant")||variant[1].split(",").includes(attr(item,"variant"));})
+          .map(s=>s.replace(/\{[^{}]*\}/g,""));
+        add(detail,"div",mods.join("\n"));
+      }
+      button.onclick=inspect;
+      button.onfocus=inspect;
+      if(!selected)inspect();
+    }
+    for(const [label,area] of positions)slot(label,area,slots.get(label));
+    for(const [label,item] of slots)if(item&&!positions.has(label)&&!/^Weapon [12](?: Swap| Set 3)?$/.test(label))slot(label,null,item);
+    if(!selected)detail.textContent="ไม่มีอุปกรณ์ในชุดนี้";
+    for(const group of groups){
+      const list=group.querySelectorAll("Gem");
+      if(!list.length)continue;
+      const card=add(gems,"article");
+      if(group===main)card.classList.add("main");
+      const off=attr(group,"enabled")==="false";
+      const heading=[group===main?"สกิลหลัก":"",attr(group,"label"),attr(group,"slot"),off?"ปิดอยู่":""].filter(Boolean).join(" · ");
+      if(heading)add(card,"small",heading);
+      for(const gem of list){
+        const row=add(card,"div");
+        const disabled=off||attr(gem,"enabled")==="false";
+        if(disabled)row.className="disabled";
+        add(row,"span",(name(gem)||"Gem")+(disabled?" (ปิด)":""));
+        const lv=attr(gem,"level"),q=attr(gem,"quality");
+        add(row,"small",[lv&&"Lv. "+lv,+q?q+"%":""].filter(Boolean).join(" · "));
+      }
+    }
+    if(!gems.children.length)gems.textContent="ไม่มี Gems ในชุดนี้";
+  }
+  async function load(raw,restore=false){
+    const btn=byId("pb-import");
+    btn.disabled=code.disabled=true;
+    msg.textContent="กำลังอ่านบิลด์…";
+    try{
+      render(await decode(raw));
+      saved=code.value=raw;
+      view(true);
+      try{
+        if(!restore)localStorage.setItem(key,raw);
+        msg.textContent="บันทึกบิลด์ในเบราว์เซอร์นี้แล้ว";
+      }catch{msg.textContent="แสดงบิลด์แล้ว แต่บันทึกในเบราว์เซอร์ไม่ได้";}
+    }catch{
+      msg.textContent=/^https?:/i.test(raw)?"เปิดลิงก์ pobb.in แล้วกด Copy เพื่อวางโค้ดแทนลิงก์":"อ่านไม่ได้ กรุณาวางโค้ด PoB หรือ XML ให้ครบทั้งชุด";
+    }finally{btn.disabled=code.disabled=false;}
+  }
+  byId("pb-import").onclick=()=>load(code.value.trim());
+  byId("pb-view").onclick=()=>view(true);
+  byId("pb-manual").onclick=()=>view(false);
+  byId("pb-copy").onclick=async()=>{
+    try{await navigator.clipboard.writeText(saved);msg.textContent="คัดลอกโค้ดบิลด์แล้ว";}
+    catch{code.value=saved;code.select();msg.textContent="กด Ctrl + C เพื่อคัดลอก";}
+  };
+  byId("pb-remove").onclick=()=>{
+    if(!confirm("ลบบิลด์ PoB ที่นำเข้าออกจากเบราว์เซอร์นี้?"))return;
+    try{localStorage.removeItem(key);}catch{msg.textContent="ลบข้อมูลไม่ได้";return;}
+    code.value=saved=msg.textContent="";
+    for(const id of ["title","stats","board","more","description","gems","skillset","itemset"])byId("pb-"+id).replaceChildren();
+    view(false);
+  };
+  code.onfocus=()=>{if(saved&&code.value===saved)code.select();};
+  try{const raw=localStorage.getItem(key);if(raw)load(raw,true);}catch{}
+}
+initPob();
 
 renderWeapons();
 showRoute();
