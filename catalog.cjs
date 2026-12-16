@@ -40,19 +40,20 @@ function compileAffixes(bases, mods, classIndex) {
   return { rules, profiles, byBase };
 }
 
-function compileSockets(skills) {
+function compileSockets(skills,bases) {
   const gems = new Map();
   for (const [id, s] of Object.entries(skills)) {
     const name = s.base_item?.display_name;
-    if (!name || s.base_item.release_state !== "released" || gems.has(name)) continue;
+    if (!name || /^(?:\[DNT\]|Removed Skill$)/i.test(name) || s.base_item.release_state !== "released" || gems.has(name)) continue;
     const support = s.gem_type === "support";
     const kind = /Ascendancy/.test(id) ? "Ascendancy Skill" :
       !s.crafting_types?.length ? "Item Skill" :
       s.tags?.includes("persistent") ? s.crafting_types.join(" / ") + " Spirit Skill" :
       s.crafting_types.join(" / ") + " Skill";
-    const icon = !support && s.icon_dds_file?.replace(/^Art\/2DArt\/SkillIcons\//,"").replace(/\.dds$/i,"");
+    const file = s.icon_dds_file?.startsWith("Art/") ? s.icon_dds_file : bases[id]?.visual_identity?.dds_file;
+    const icon = file?.replace(/\.dds$/i,"");
     gems.set(name,[name,s.color,support ? "" : kind,icon||"",support ? [] :
-      (s.recommended_supports||[]).map(key=>skills[key]?.base_item?.display_name).filter(Boolean)]);
+      (s.recommended_supports||[]).map(key=>skills[key]?.base_item?.display_name).filter(Boolean),(s.tags||[]).join(" ").replaceAll("_"," ")]);
   }
   return [...gems.values()].sort((a,b)=>a[0].localeCompare(b[0]));
 }
@@ -174,7 +175,7 @@ function compileCatalogue({ bases, mods, classNames, skills, uniques, augments, 
     runes.push([base.name, path.slice("Art/2DItems/".length, -4), effects]);
   }
   assert.ok(runes.some(([name]) => name === "Desert Rune"), "Missing rune data");
-  return { version, sockets: compileSockets(skills), groups: groups.map(([key, label]) => [key, label]), classes, rows, art, affixes, runes };
+  return { version, sockets: compileSockets(skills,bases), groups: groups.map(([key, label]) => [key, label]), classes, rows, art, affixes, runes };
 }
 
 module.exports = { compileCatalogue, compileSockets };
