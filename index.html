@@ -1533,9 +1533,37 @@ const range = new RegExp("(" + numeric + ")\\s*(?:[-–—−]|ถึง)\\s*(" 
 const scalar = new RegExp("^(" + numeric + ")(?=\\s|%|$)");
 const readNumber = value => Number(value.replaceAll(",", ""));
 
+let baseItemClasses;
+function itemLines(text) {
+  // Trade Item Exporter omits Item Class. Some pasted Markdown also escapes separators.
+  const lines = text.replaceAll("：", ":").replaceAll("\u200b", "").split(/\r\n?|\n/)
+    .map(line => line.trim().replace(/\\$/, "").replace(/^\\(?=-{4,}$)/, "").trim())
+    .filter(Boolean);
+  if (!/^rarity\s*:/i.test(lines[0])) return lines;
+  const separator = lines.findIndex(line => /^-{4,}$/.test(line));
+  if (separator < 2) return lines;
+  if (!baseItemClasses) {
+    const { rows, classes } = JSON.parse(byId("base-data").textContent);
+    baseItemClasses = new Map(rows.map(([name, type]) => [name.toLowerCase(), classes[type][0]]));
+  }
+  const base = lines[separator - 1].toLowerCase().replace(/\s+/g, " ");
+  let type = baseItemClasses.get(base);
+  if (!type && /^rarity\s*:\s*magic$/i.test(lines[0])) {
+    const words = base.split(" ").slice(0, 24);
+    for (let size = words.length - 1; size >= 1 && !type; size--) {
+      for (let i = 0; i + size <= words.length; i++) {
+        type = baseItemClasses.get(words.slice(i, i + size).join(" "));
+        if (type) break;
+      }
+    }
+  }
+  if (type) lines.unshift("Item Class: " + type);
+  return lines;
+}
+
 function parseWeapon(text) {
   if (!text.trim()) return null;
-  const clean = text.replace(/^\uFEFF/, "").split(/\r\n?|\n/);
+  const clean = itemLines(text);
   const rarityIndex = clean.findIndex(line => /^(?:rarity|(?:ระดับ)?ความหายาก)\s*[:：]/i.test(line.trim()));
   const beforeProperties = clean.slice(rarityIndex + 1);
   const separator = beforeProperties.findIndex(line => /^-{4,}\s*$/.test(line.trim()));
@@ -2411,7 +2439,7 @@ const offhandProperties = new Map([
 ]);
 const offhandFlatTypes = ["Physical", "Fire", "Cold", "Lightning", "Chaos"];
 const offhandResistances = ["Fire", "Cold", "Lightning", "Chaos"];
-const offhandScalars = /^(attack speed|cast speed|skill speed|projectile speed|movement speed|damage with bow skills|spell damage|attack damage|physical damage|elemental damage|damage|critical hit chance(?: for attacks| for spells)?|critical damage bonus(?: for attack damage| for spell damage)?|accuracy rating|minion damage)$/i;
+const offhandScalars = /^(attack speed|cast speed|skill speed|projectile speed|movement speed|damage with bow skills|spell damage|attack damage|physical damage|elemental damage(?: with attacks)?|damage|critical hit chance(?: for attacks| for spells)?|critical damage bonus(?: for attack damage| for spell damage)?|accuracy rating|minion damage)$/i;
 const offhandSignedNumber = new RegExp("^([+−-]?" + numeric + ")(?=%|\\s|$)");
 const offhandFlatDamage = new RegExp("^adds (" + numeric + ") to (" + numeric + ") (" +
   offhandFlatTypes.join("|") + ") damage(?: to (?:bow )?attacks)?$", "i");
@@ -2771,16 +2799,16 @@ function renderSockets(art, item) {
 }
 
 function parseOffhandItem(raw, dps = getDps(parseWeapon(raw))) {
-  const lines = raw.replaceAll("：", ":").replaceAll("\u200b", "").split(/\r\n?|\n/).map(line => line.trim()
+  const lines = itemLines(raw).map(line => line
     .replace(/^(?:ประเภท|คลาส|ชนิด|หมวดหมู่)(?:ของ)?ไอเทม\s*:/, "Item Class:")
     .replace(/^(?:ระดับ)?ความหายาก\s*:/, "Rarity:")
     .replace(/^ยังไม่(?:ได้)?ระบุ(?:ไอเทม)?$/, "Unidentified")).filter(Boolean);
   const classes = lines.filter(line => /^Item Class\s*:/i.test(line));
   const rarity = lines.findIndex(line => /^Rarity\s*:/i.test(line));
   const separator = lines.findIndex((line, index) => index > rarity && /^-{4,}$/.test(line));
-  if (classes.length !== 1 || rarity < 0 || separator < 0) return null;
+  if (classes.length > 1 || rarity < 0 || separator <= rarity + 1 || lines.filter(line => /^Rarity\s*:/i.test(line)).length !== 1) return null;
 
-  const itemClass = classes[0].split(":").slice(1).join(":").trim();
+  const itemClass = classes[0]?.split(":").slice(1).join(":").trim() || (dps ? "อาวุธ" : "ไม่พบประเภทไอเทม");
   const name = lines.slice(rarity + 1, separator).join(" · ") || itemClass;
   const pool = /rare|magic|แรร์|เมจิก/i.test(lines[rarity]) ? affixPool(name) : [];
   let header = "";
@@ -2855,6 +2883,11 @@ function parseOffhandItem(raw, dps = getDps(parseWeapon(raw))) {
       continue;
     }
 
+    const onKill = /^gain (\d+) (life|mana) per enemy killed$/i.exec(line);
+    if (onKill) {
+      add(onKill[2].toLowerCase() === "life" ? "Life per Kill" : "Mana per Kill", Number(onKill[1]));
+      continue;
+    }
     const prefix = offhandSignedNumber.exec(line);
     if (!prefix) continue;
     const value = readNumber(prefix[1].replace("−", "-"));
@@ -3111,11 +3144,11 @@ function openOffhand() {
     const status = byId("offhand-bow-status");
     status.classList.remove("error");
     byId("offhand-estimate").hidden = true;
-    const bowClass = /^(?:Item Class|ประเภทไอเทม|คลาสไอเทม|ชนิดไอเทม)\s*[:：]\s*(?:Bows?|ธนู)\s*$/im;
-    byId("offhand-use-bow").disabled = !bowClass.test(weapons.a.text);
+    const isBow = text => itemLines(text).some(line => /^(?:Item Class|ประเภทไอเทม|คลาสไอเทม|ชนิดไอเทม)\s*:\s*(?:Bows?|ธนู)$/i.test(line));
+    byId("offhand-use-bow").disabled = !isBow(weapons.a.text);
     status.textContent = "";
     if (!bowInput.value.trim()) return;
-    const bow = bowClass.test(bowInput.value) ? parseWeapon(bowInput.value) : null;
+    const bow = isBow(bowInput.value) ? parseWeapon(bowInput.value) : null;
     const dps = getDps(bow);
     const valid = dps && !/^(?:Unidentified|ยังไม่ระบุ(?:ไอเทม)?)\s*$/im.test(bowInput.value);
     status.classList.toggle("error", !valid);
@@ -3140,7 +3173,7 @@ function openOffhand() {
       const status = byId("offhand-status-" + id);
       const sample = Object.values(offhandExamples).some(pair => pair[index] === field.value);
       status.textContent = item ? (sample ? "ไอเทมตัวอย่าง · วางของคุณทับได้เลย" : "แก้ไขหรือวางข้อความใหม่") :
-        warning ? "คัดลอกไอเทมทั้งชิ้นให้มีประเภทและระดับความหายาก" : "รอข้อความไอเทม";
+        warning ? "คัดลอกไอเทมหนึ่งชิ้นให้มีระดับความหายาก ชื่อ และบรรทัดคั่น" : "รอข้อความไอเทม";
       status.classList.toggle("error", warning);
       field.setAttribute("aria-invalid", String(warning));
       byId("offhand-clear-" + id).disabled = !field.value;
