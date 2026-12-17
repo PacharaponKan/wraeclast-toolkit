@@ -40,6 +40,39 @@ function compileAffixes(bases, mods, classIndex) {
   return { rules, profiles, byBase };
 }
 
+function damageModel(gem,details,support){
+  const effects=(gem.grants_skills||[]).map(id=>details[id]).filter(Boolean);
+  if(support){
+    const x=effects[0],g=x?.support_gem;
+    return {allow:g?.allowed_types||[],deny:g?.excluded_types||[],only:g?.supports_gems_only,
+      rules:Object.values(x?.stat_sets?.[0]?.static?.stat_text||{}).map(t=>t.replace(/\[([^\]]+)\]/g,(_,v)=>v.split("|").pop()))};
+  }
+  const parts=[];
+  for(const x of effects)for(const set of x.stat_sets||[]){
+    const tags=x.active_skill?.types||[],stats=set.static?.stats||[],levels={};
+    const conversion={};
+    for(const s of stats){
+      const m=s.id?.match(/^active_skill_base_physical_damage_%_to_convert_to_(cold|fire|lightning|chaos)$/);
+      if(m&&s.value>0)conversion[m[1]]=s.value;
+    }
+    for(const [lv,v] of Object.entries(set.per_level||{})){
+      const flat={},dot={};
+      stats.forEach((s,i)=>{
+        const m=s.id?.match(/^(?:spell_)?(minimum|maximum)_base_(fire|cold|physical|lightning|chaos)_damage$/);
+        const n=v.stats?.[i]?.value??s.value;
+        const periodic=s.id?.match(/^base_(physical|chaos|fire|cold|lightning)_damage_to_deal_per_minute$/);
+        if(periodic&&n>0)dot[periodic[1]]=n/60;
+        if(m&&n!=null)(flat[m[2]]??=[0,0])[m[1]==="maximum"?1:0]=n;
+      });
+      const factor=tags.includes("Attack")?v.damage_multiplier:0;
+      if(factor>0||Object.keys(flat).length||Object.keys(dot).length)levels[lv]=[factor||0,Object.keys(flat).length?flat:null,x.per_level?.[lv]?.costs?.Mana,Object.keys(dot).length?dot:null];
+    }
+    if(Object.keys(levels).length)parts.push({name:set.label?.[0]||x.active_skill?.display_name||set.id,tags,levels,conversion,
+      speed:100+(x.static?.attack_speed_multiplier||0),cast:x.cast_time,crit:(set.static?.crit_chance||0)/100});
+  }
+  return {parts,tags:effects[0]?.active_skill?.types||[]};
+}
+
 function compileSockets(skills,bases,details) {
   const gems = new Map();
   const placeholder = /\b(?:DNT|UNUSED)\b|^(?:Removed Skill|Coming Soon)$/i;
@@ -76,7 +109,7 @@ function compileSockets(skills,bases,details) {
       damage:attack?Object.fromEntries(Object.entries(levels).filter(([,v])=>v.damage_multiplier>0).map(([lv,v])=>[lv,v.damage_multiplier])):{}
     };
     gems.set(name,[name,s.color,support ? "" : kind,icon||"",support ? [] :
-      (s.recommended_supports||[]).map(key=>skills[key]?.base_item?.display_name).filter(Boolean),(s.tags||[]).join(" ").replaceAll("_"," "),clean,null,info]);
+      (s.recommended_supports||[]).map(key=>skills[key]?.base_item?.display_name).filter(Boolean),(s.tags||[]).join(" ").replaceAll("_"," "),clean,null,info,damageModel(s,details,support)]);
   }
   for(const gem of gems.values()) gem[4]=gem[4].filter(n=>gems.has(n));
   return [...gems.values()].sort((a,b)=>a[0].localeCompare(b[0]));
