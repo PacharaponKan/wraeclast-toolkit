@@ -7,14 +7,24 @@ const { promisify } = require("node:util");
 const { compileCatalogue } = require("./catalog.cjs");
 
 const {refreshTree,repo} = require("./passive.cjs");
-const runGit = promisify(execFile);
+const exec = promisify(execFile);
+async function runGit(...args){
+  for(let attempt=1; ;attempt++){
+    try{return await exec(...args)}
+    catch(error){
+      if(attempt===3)throw error;
+      await new Promise(resolve=>setTimeout(resolve,attempt*2000));
+    }
+  }
+}
 const tag = /(<script type="application\/json" id="base-data">)([\s\S]*?)(<\/script>)/;
 
 async function request(url) {
   for (let attempt = 1; attempt < 4; attempt++) {
     try {
       const response = await fetch(url, {
-        headers: { "User-Agent": "Wraeclast-Toolkit-Pages" },
+        headers: { "User-Agent": "Wraeclast-Toolkit-Pages",
+          ...(new URL(url).hostname==="api.github.com" && process.env.GITHUB_TOKEN ? {Authorization:"Bearer "+process.env.GITHUB_TOKEN} : {}) },
         signal: AbortSignal.timeout(25000)
       });
       if (!response.ok) throw Error(response.status + " " + url);
@@ -84,6 +94,6 @@ async function refresh(file) {
 }
 
 refresh(path.resolve(process.argv[2] || "index.html")).catch(error => {
-  console.error(error.message);
+  console.error(process.env.GITHUB_ACTIONS ? "::error::"+error.message.split("\n")[0] : error.message);
   process.exitCode = 1;
 });

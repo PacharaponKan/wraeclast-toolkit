@@ -32,6 +32,8 @@ jobs:
           cp index.html site/index.html
       - name: Refresh items, skill calculations and PoB2 passive tree
         id: engine
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: node refresh.cjs site/index.html
       - uses: actions/checkout@v6
         with:
