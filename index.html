@@ -4620,7 +4620,9 @@ let allocated=[];
     expand.onclick=()=>{rail.classList.toggle("expanded");drawRail()};
   function arrange(page){
     const special=["overview","config","calc"].includes(page);
-    if(!special)for(const col of columns)layout.append(...col.children);
+    // Restore panel order after route() unpacks the overview stacks.
+    if(page==="tree")layout.prepend($("tree"),$("path"));
+    if(page==="equipment")layout.prepend($("gear"),$("entry"),$("stats"));
     columns.forEach(el=>el.hidden=!special);
     rail.hidden=!special;
     resultGroup.hidden=page!=="calc";
