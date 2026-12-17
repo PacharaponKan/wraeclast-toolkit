@@ -6,6 +6,7 @@ const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
 const { compileCatalogue } = require("./catalog.cjs");
 
+const {refreshTree,repo} = require("./passive.cjs");
 const runGit = promisify(execFile);
 const tag = /(<script type="application\/json" id="base-data">)([\s\S]*?)(<\/script>)/;
 
@@ -54,8 +55,28 @@ async function refresh(file) {
   const [bases, mods, classNames, skills, details, uniques, augments] = await Promise.all(files.map(async name =>
     JSON.parse(await request(source + "data/" + name + ".json"))));
   const catalogue = compileCatalogue({ bases, mods, classNames, skills, details, uniques, augments, version }, previous);
+  // Verify the actual calculation tables, not just the number of item bases.
+  const models = gems => gems.filter(g=>g[9]?.parts?.length);
+  const supports = gems => gems.filter(g=>g[9]?.rules?.length);
+  for(const count of [models,supports]){
+    const current=count(catalogue.sockets);
+    assert(current.length>=count(previous.sockets).length*.9,"Incomplete "+count.name);
+    console.log(count.name,current.length);
+  }
+  for(const gem of models(catalogue.sockets))for(const part of gem[9].parts){
+    assert(Object.keys(part.levels).length && Number.isFinite(part.speed), "Invalid skill: "+gem[0]);
+    for(const [factor,flat,,dot] of Object.values(part.levels)){
+      const values=[factor,...Object.values(flat||{}).flat(),...Object.values(dot||{})];
+      assert(values.every(Number.isFinite),"Invalid damage: "+gem[0]);
+    }
+  }
+  catalogue.sourceCommit=commit;
+  const {stdout:head}=await runGit("git",["ls-remote","--exit-code","https://github.com/"+repo+".git","HEAD"],{timeout:25000});
+  const treeCommit=head.split(/\s/)[0];
+  assert.match(treeCommit,/^[a-f0-9]{40}$/);
+  const updated=await refreshTree(previousHtml,request,treeCommit);
   const payload = JSON.stringify(catalogue).replaceAll("<", "\\u003c");
-  const nextHtml = previousHtml.replace(tag, (_, start, content, end) => start + payload + end);
+  const nextHtml = updated.replace(tag, (_, start, content, end) => start + payload + end);
   await fs.writeFile(file + ".tmp", nextHtml, "utf8");
   await fs.rename(file + ".tmp", file);
   console.log("Base Items · RePoE " + version + " · " + catalogue.rows.length + " records");
