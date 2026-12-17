@@ -3831,7 +3831,19 @@ const socketDeck=(()=>{
     if(th)gem[7]=th;
   }
   function itemOnly(gem){return gem?.[2]==="Item Skill";}
+  let currentGear=new Map(),passiveGrants=[];
+  function passiveSkills(build){
+    const next=[];
+    for(const node of build)for(const match of node.stats.matchAll(/^Grants Skill:\s*(.+)$/gim)){
+      const gem=lookup(match[1]);
+      if(gem?.[2])next.push([gem[0],node.sub||node.name]);
+    }
+    if(JSON.stringify(next)===JSON.stringify(passiveGrants))return;
+    passiveGrants=next;
+    equippedSkills(currentGear);
+  }
   function equippedSkills(gear){
+    currentGear=gear;
     grants.clear();
     for(const [slot,{raw,item}] of gear){
       const names=new Set();
@@ -3851,6 +3863,10 @@ const socketDeck=(()=>{
         if(!grants.has(name))grants.set(name,[]);
         grants.get(name).push(item.name.replaceAll(" · "," "));
       }
+    }
+    for(const [name,source] of passiveGrants){
+      if(!grants.has(name))grants.set(name,[]);
+      if(!grants.get(name).includes(source))grants.get(name).push(source);
     }
     if(grants.size)example=false;
     draw();
@@ -4247,7 +4263,7 @@ const socketDeck=(()=>{
     groups[editing<0?groups.length:editing]=row.filter(Boolean);save();
   };
   function reserved(){return skillRows().reduce((sum,{model,lv})=>sum+Number(model.reservations?.[lv]??model.spirit??0),0);}
-  draw();return {card,equippedSkills,nameLabel,setupLevels,reserved};
+  draw();return {card,equippedSkills,passiveSkills,nameLabel,setupLevels,reserved};
 })();
 
 
@@ -5195,7 +5211,7 @@ let importedStats;
     $("points").textContent=(chosen.size-ascPoints)+" Passive · "+ascPoints+" Ascendancy";
     $("hint").hidden=true;
     $("undo").disabled=!history.length;$("clear").disabled=!chosen.size;
-    plan.paths[profile()]=[...chosen];save();allocated=getBuild();calculate();treeMeter();inspect(null);
+    plan.paths[profile()]=[...chosen];save();allocated=getBuild();socketDeck.passiveSkills(allocated);calculate();treeMeter();inspect(null);
   }
   $("allocate").onclick=()=>{
     if(!selected||!origin)return;
