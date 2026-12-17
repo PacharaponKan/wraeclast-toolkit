@@ -5148,9 +5148,11 @@ let importedStats;
     change();
   };
   function center(n){cx=n?.x||0;cy=n?.y||0;paint();}
-  function routesFromStart(){
+  function routesFromStart(preview=[]){
     const queue=[origin,active].filter(Boolean).map(n=>n.id),prev=new Map(queue.map(id=>[id,null]));
     for(const id of queue)for(const next of nodes.get(id).adj)if(!prev.has(next)&&chosen.has(next)){prev.set(next,id);queue.push(next);}
+    // Treat every previewed node as a starting point for the next branch.
+    for(const id of preview){prev.set(id,null);queue.push(id);}
     for(const id of queue)for(const next of nodes.get(id).adj)if(!prev.has(next)){prev.set(next,id);queue.push(next);}
     return prev;
   }
@@ -5170,14 +5172,12 @@ let importedStats;
       if(!origin||!cl.value)add(box,"p","เลือกคลาสก่อนวางเส้นทาง");
       else if(!paths.has(n.id))add(box,"p","ไม่พบเส้นทางจากจุดเริ่มต้น");
       else if(n.kind<4){
-        // Preview runs from the target back to the allocated tree. Keep manual turns at forks.
         const back=previousTrail.indexOf(n.id);
         if(back>=0)trail=previousTrail.slice(back);
-        else if(!focus&&!chosen.has(n.id)&&previousTrail.length&&
-                [...nodes.get(previousTrail[0]).adj].includes(n.id)){
-          trail=[n.id,...previousTrail];
-        }else{
-          for(let id=n.id;id!=null&&!chosen.has(id)&&nodes.get(id).kind<4;id=paths.get(id))trail.push(id);
+        else if(!chosen.has(n.id)){
+          const routes=previousTrail.length?routesFromStart(previousTrail):paths;
+          for(let id=n.id;id!=null&&!chosen.has(id)&&nodes.get(id).kind<4&&!previousTrail.includes(id);id=routes.get(id))trail.push(id);
+          trail.push(...previousTrail);
         }
         $("allocate").hidden=false;previewTree(box);
         $("allocate").textContent=chosen.has(n.id)?"คืนแต้มและตัดกิ่งที่ขาด":(document.documentElement.lang==="en"?"Allocate ":"จัดสรร ")+trail.length;
