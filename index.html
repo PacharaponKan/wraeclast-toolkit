@@ -1161,6 +1161,17 @@ button.skill-card:hover,button.skill-card:focus-visible{border-color:#ac8659;bac
 #sk-equipment .sk-name small{display:block;color:var(--gold);font-size:13px}
 .sk-credit,.sk-credit a{font-size:12px;color:var(--muted)}
 
+#language-switch{display:flex;align-items:center;gap:2px;padding:3px;margin-left:auto;background:var(--field);border:1px solid var(--line2);border-radius:7px;color:var(--muted);cursor:pointer;font:600 13px var(--body);min-height:36px;flex-shrink:0}
+#language-switch span{padding:5px 9px;border-radius:4px}
+html:lang(en) #language-switch span:last-child,html:lang(th) #language-switch span:first-child{background:#493727;color:#ffdbad}
+#language-switch:hover{border-color:var(--gold)}
+html:lang(en) #gem-tip:has(.gem-en) p:not(.gem-en),html:lang(en) #gem-tip .gem-th-name{display:none}
+html:lang(en) #gem-tip .gem-en{font-size:15px;color:var(--text)}
+html:lang(en) #ch-stats.ch-empty:before{content:"No equipment"}
+html:lang(en) #ch-slots button span{font-size:11px}
+@media(max-width:740px){.topbar{gap:6px}#language-switch span{padding:4px 6px}}
+@media(max-width:365px){.topbar .top-trade>span{display:none}.topbar .top-trade{padding-inline:8px}.brand strong{font-size:14px}}
+
 </style>
 </head>
 <body>
@@ -1338,7 +1349,7 @@ button.skill-card:hover,button.skill-card:focus-visible{border-color:#ac8659;bac
 <div>
   <header class="topbar">
     <div class="crumb"><span>เครื่องมือ</span><svg class="icon sm" aria-hidden="true"><use href="#chev"/></svg><strong id="crumb">Weapon DPS</strong></div>
-    <a class="btn ghost top-trade" href="https://www.pathofexile.com/trade2" target="_blank" rel="noopener"><span><span class="trade-prefix">PoE2 </span>Trade</span><svg class="icon sm" aria-hidden="true"><use href="#external"/></svg></a>
+    <button id="language-switch" type="button"><span>TH</span><span>EN</span></button><a class="btn ghost top-trade" href="https://www.pathofexile.com/trade2" target="_blank" rel="noopener"><span><span class="trade-prefix">PoE2 </span>Trade</span><svg class="icon sm" aria-hidden="true"><use href="#external"/></svg></a>
   </header>
   <main id="main" tabindex="-1">
     <div id="hero" class="hero" data-view="dps" data-enter>
@@ -1641,6 +1652,81 @@ function toast(message) {
   clearTimeout(toastTimeout);
   toastTimeout = setTimeout(() => { byId("toast").hidden = true; }, 3500);
 }
+
+const toolkitLanguage=(()=>{
+  const messages={"ไปยังเครื่องมือ":"Skip to tools","เครื่องมือ":"Tools","เปิดใช้งานออฟไลน์ได้":"Available offline","วางข้อความอาวุธจากเกม แล้วเทียบ DPS แยกตามประเภทดาเมจ":"Paste weapon text to compare DPS by damage type","เปรียบเทียบอาวุธ":"Compare weapons","ชี้อาวุธในเกม กด":"Hover over a weapon in game and press","แล้ววางในช่อง A หรือ B ใช้ได้ทั้งไทยและอังกฤษ":"then paste into A or B. Thai and English items are supported.","เทียบชุด / มือรอง":"Compare gear","ดูตัวอย่าง":"Example","สลับ A / B":"Swap A / B","ดูผล":"Results","↑ สูงกว่า · ↓ ต่ำกว่า · P = Prefix · S = Suffix · ≈ ประเมินจากช่วงม็อด · ใช้ Ctrl + Alt + C เพื่อคัดลอกรายละเอียด":"↑ Higher · ↓ Lower · P = Prefix · S = Suffix · ≈ Estimated from mod ranges · Ctrl + Alt + C copies advanced details","ผลเปรียบเทียบ":"Comparison","รอข้อมูลอาวุธ":"Waiting for weapons","ค่าสเตตัส":"Stat","Weapon DPS = ดาเมจเฉลี่ยต่อครั้ง × APS จากหน้าไอเทม ส่วนสกิล, Crit, Conversion เวลาโหลด Crossbow และม็อดตามเงื่อนไขมีผลต่อดาเมจของบิลด์":"Weapon DPS = average damage per hit × APS shown on the item. Skills, crit, conversion, crossbow reload time and conditional mods can change your build’s damage.","ดูวิธีคิด":"Calculation guide","สร้าง Regex สำหรับในเกม":"Build an in-game regex","เลือกคำที่ต้องการเจอหรือเลี่ยง แล้วนำไปวางในช่องค้นหา":"Choose what to include or exclude, then paste the regex into the search box.","ดู Regex":"View regex","ค้นหาม็อด":"Find mods","ล้างเงื่อนไข":"Clear filters","ม็อด / คำค้น":"Mod / keyword","เลือก":"Include","เลี่ยง":"Exclude","เพิ่ม":"Add","Regex ของคุณ":"Your regex","ไอเทมต้องตรงกับคำที่เลือก":"Match selected terms","ทุกคำ (AND)":"All (AND)","อย่างน้อยหนึ่งคำ (OR)":"Any (OR)","คัดลอก Regex":"Copy regex","บันทึกและเรียกใช้ Preset":"Save and load presets","บันทึก":"Save","ลองเทียบกับข้อความไอเทม":"Test item text","ผลตัวอย่างจะแสดงเมื่อมีเงื่อนไขและข้อความ":"Add filters and item text to see the result.","ใช้ข้อความไอเทมภาษาอังกฤษ คัดลอกพร้อมเครื่องหมายคำพูดไปวางในช่อง Highlight Items ของ Stash หรือ Vendor":"Use English item text. Paste the entire expression, including quotes, into Highlight Items in your stash or at a vendor.","แพตช์ค้นหา":"Search patch notes","ข้อมูลม็อด Waystone":"Waystone mods","หาเบสอุปกรณ์ตามเลเวล":"Find bases by level","เลือกชนิดอุปกรณ์ แล้วดูว่ามีเบสอะไรให้มองหาตอนนี้และเลเวลถัดไป":"Choose an equipment type to see which bases to look for now and at upcoming levels.","ค้นหาเบสหรือค่าสเตตัส":"Search bases or stats","หมวดอุปกรณ์":"Category","ทุกหมวด":"All categories","ประเภท":"Type","ทุกประเภท":"All types","เลเวลตัวละคร":"Character level","ทุกเลเวล":"All levels","ถึงเลเวลนี้":"Up to this level","เลเวลถัดไป":"Upcoming levels","เบสพิเศษ":"Special bases","รวมรายการอ้างอิง":"Include reference items","กรอกเลเวลเพื่อกรองของช่วงที่เล่นอยู่":"Enter a level to filter bases for your character.","เปลี่ยนเบสเมื่อไหร่?":"When should I upgrade my base?","ดูว่าของใหม่แก้ปัญหาที่เจอได้ไหม เช่น ตีมอนช้า เลือดลดไว หรือมานาไม่พอ แล้วค่อยเทียบสเตตัสบนไอเทมจริง":"Start with what slows you down, such as low damage, frequent deaths or running out of mana. Compare the actual items before switching.","เบสที่ควรเริ่มมองหา":"Bases to look for","เปิด Weapon DPS":"Open Weapon DPS","อ่านค่าเลเวลกับเบสพิเศษ":"Levels and special bases","เลเวลใส่":"Required level","เลเวลที่ฐานระบุ เช็ก STR, DEX, INT และเงื่อนไขบนชิ้นจริงอีกครั้ง":"Check the actual item for attribute requirements and other restrictions.","เลเวลดรอป":"Drop level","เกณฑ์ของฐานในข้อมูลดรอป ใช้เป็นจุดเริ่มมองหาถ้าข้อมูลไม่มีเลเวลใส่ บางเบสมีแหล่งเฉพาะ":"The minimum drop level helps when no required level is listed. Some bases only drop from specific sources.","ค่าของไอเทมแต่ละชิ้น ใช้กำหนดว่าม็อดระดับไหนมีโอกาสออก":"An individual item’s level determines which mod tiers can roll.","APS คือการโจมตีต่อวินาที, ES คือ Energy Shield ส่วน Charges ของ Flask หรือ Charm แสดงแบบใช้ต่อครั้ง / จำนวนสูงสุด":"APS means attacks per second. ES means Energy Shield. Flask and charm charges show cost per use / maximum charges.","รวม Runeforged, Runemastered และเบสที่มีเฉพาะ Unique บางชื่อมีหลายรูปแบบให้กดดูแยก":"Includes Runeforged, Runemastered and unique-only bases. Expand names with multiple variants to inspect each one.","เปิดดูหมวดที่มีข้อมูลในไฟล์เกม เช่น Axe, Claw และ Flail รวมถึงเบสเก่าที่เลิกดรอป รายการเหล่านี้ไม่อยู่ในตัวแนะนำตามเลเวล":"Includes data for axes, claws, flails and legacy bases. These are excluded from level recommendations.","อ่านเรื่องเลเวลไอเทม":"About item level","รายการเบส":"Base items","กำลังเตรียมรายการ":"Preparing list","เรียงตาม":"Sort by","เลเวลตามช่วงที่เลือก":"Selected level range","เลเวลต่ำไปสูง":"Level ascending","ชื่อ A–Z":"Name A–Z","ชื่อเบส":"Base name","เลเวล / คุณสมบัติ":"Level / attributes","สเตตัสพื้นฐานและ Implicit":"Base stats and implicits","ไม่เจอเบสตามตัวกรอง ลองดูทุกเลเวลหรือเปลี่ยนประเภทอุปกรณ์":"No matching bases. Try all levels or a different equipment type.","ล้างตัวกรอง":"Reset filters","ก่อนหน้า":"Previous","ถัดไป":"Next","ฐานข้อมูลฝังในไฟล์สำหรับใช้ออฟไลน์ สเตตัสในรายการเป็นค่าของเบสก่อนม็อดบนของจริง":"The catalogue works offline. Base stats exclude modifiers on the actual item.","ข้อมูล RePoE":"RePoE data","เบสที่เลิกดรอปใน 1.0":"Bases retired in 1.0","แนวทางเลือกของช่วง Campaign":"Campaign gearing guide","เปรียบเทียบอุปกรณ์":"Compare equipment","ชี้ไอเทมในเกม กด":"Hover over an item in game and press","แล้ววางไอเทมไทยหรืออังกฤษ ·":"then paste Thai or English item text ·","↑ สูงกว่า":"↑ Higher","↓ ต่ำกว่า":"↓ Lower","ประเภทตัวอย่าง":"Example type","ตัวอย่างโล่":"Shield example","ตัวอย่างถุงมือ":"Gloves example","ตัวอย่างซองธนู":"Quiver example","ตัวอย่าง Focus":"Focus example","ตัวอย่างรองเท้า":"Boots example","ตัวอย่างแหวน":"Ring example","โหลดตัวอย่าง":"Load example","Explicit · P = Prefix · S = Suffix · T = ทราบเฉพาะ Tier · ≈ ประเมินจากช่วงม็อด · ลอง Ctrl + Alt + C เพื่อคัดลอกรายละเอียดม็อด":"Explicit · P = Prefix · S = Suffix · T = Tier only · ≈ Estimated from mod ranges · Ctrl + Alt + C copies advanced details","เทียบซองธนูบนธนูคันเดิม":"Compare quivers on the same bow","วางข้อความธนูเพื่อประมาณส่วนต่างจากดาเมจที่บวกตรง ๆ โดยใช้ APS เดิมของธนู":"Paste your bow to estimate the effect of flat damage using its current APS.","ข้อความธนูไทยหรืออังกฤษ":"Thai or English bow text","ใช้ธนู A จาก Weapon DPS":"Use bow A from Weapon DPS","ของใหม่ให้อะไรเพิ่ม?":"What changes with the new item?","วางของเดิมใน A และของใหม่ใน B":"Paste your current item in A and the replacement in B","เน้นการป้องกัน":"Defence priority","สเตตัสจากไอเทม":"Item stats","A เดิม":"A Current","B ใหม่":"B New","ต่างกัน":"Change","ไอเทมยังไม่ระบุ ม็อดที่ซ่อนอยู่จะยังไม่แสดงในผลเทียบ":"Unidentified items hide mods. Hidden mods are excluded from the comparison.","ธนู + ดาเมจบวกจากซอง":"Bow + flat quiver damage","ตัวเลขนี้ใช้ APS เดิมของธนูและดาเมจที่บวกตรง ๆ จากซอง ส่วน Attack Speed, Crit, +Level, ม็อดแบบมีเงื่อนไข และผลของบิลด์ให้ดูประกอบแยกกัน":"Uses the bow’s APS and flat damage from the quiver. Assess attack speed, crit, skill levels, conditional modifiers and build effects separately.","ข้อความม็อดที่ต่างกัน":"Different mods","มีเฉพาะใน A":"Only on A","มีเฉพาะใน B":"Only on B","เช็กผลกับบิลด์จริงยังไง?":"How do I verify the result in game?","สลับของ A กับ B ในเกม แล้วเช็กสกิลหลักชุดเดิมในเงื่อนไขเดียวกัน ถ้าเทียบด้านป้องกัน ให้ดู Block, Life, Energy Shield และ Resistance ของตัวละครหลังสลับด้วย":"Swap the two items and compare the same skill under identical conditions. For defence, check block, life, energy shield and resistances after swapping.","กรณีถืออาวุธทั้งมือซ้ายและขวา ให้ดูคำอธิบาย Dual Wield ของสกิล เพราะบางสกิลสลับมือและบางสกิลใช้ทั้งสองมือพร้อมกัน":"For dual wielding, check whether your skill alternates weapons or uses both at once.","ม็อดซองธนู":"Quiver mods","วิธีทำงานของ Block":"How block works","ชุดของฉัน":"My gear","บิลด์ PoB":"PoB build","นำเข้า PoB2":"Import PoB2","ค่าตามที่บันทึกใน PoB · ไม่คำนวณใหม่เมื่อแก้ชุดของฉัน":"Saved PoB stats stay fixed when you edit My gear.","ใน Path of Building เลือก Import/Export Build → Generate → Copy แล้ววางโค้ดที่นี่":"In Path of Building, choose Import/Export Build → Generate → Copy, then paste the code here.","นำเข้าบิลด์":"Import build","คัดลอกโค้ด":"Copy code","ลบบิลด์":"Remove build","ชุดสวมใส่":"Equipment setup","บันทึกอัตโนมัติในเบราว์เซอร์นี้":"Autosaved in this browser","ถอดออก":"Unequip","ชี้ไอเทมในเกม กด Ctrl + C แล้ววางที่นี่":"Hover over an item in game, press Ctrl + C and paste here.","สวมใส่":"Equip","เทียบละเอียด":"Compare details","ยกเลิก":"Cancel","รวมจากอุปกรณ์":"Equipment totals","รวมเฉพาะค่าที่อ่านได้จากไอเทม ไม่รวมพาสซีฟ สกิล บัฟ หรือโทษต้านทาน":"Includes readable item stats only. Excludes passives, skills, buffs and resistance penalties.","Wraeclast Toolkit · เครื่องมือสำหรับผู้เล่น PoE2":"Wraeclast Toolkit · Tools for PoE2 players","เงื่อนไขค้นหา":"Search criteria","ประเภทไอเทม":"Item type","เช่น Pack Size":"e.g. Pack Size","รายการม็อด เลื่อนเพื่อดูเพิ่ม":"Mod list. Scroll for more.","คำค้นภาษาอังกฤษของคุณ":"Custom English keyword","เพิ่มคำค้นเอง เช่น maximum life":"Add a keyword, e.g. maximum life","เลือกหรือเลี่ยงคำค้น":"Include or exclude keyword","เงื่อนไขที่เลือก":"Selected filters","เลือกม็อดเพื่อสร้าง Regex":"Choose mods to build a regex","ชื่อ Preset":"Preset name","ข้อความไอเทมที่จะทดสอบ":"Test item text","วางคำอธิบายไอเทมภาษาอังกฤษ":"Paste English item text","ตัวกรองเบส":"Base filters","ช่วงเลเวลของเบส":"Base level range","วางข้อความธนูจากเกม":"Paste bow text from the game","วางโค้ด PoB เช่น eN… หรือ XML":"Paste a PoB code starting with eN… or XML","ชื่อตัวละคร":"Character name","คลาส / Ascendancy":"Class / Ascendancy","คลาส":"Class","เลเวล":"Level","วางไอเทมไทยหรืออังกฤษ · ตรวจช่องสวมใส่อัตโนมัติ":"Paste Thai or English item text. The slot is detected automatically.","จัดชุดอุปกรณ์และดูผลต่างก่อนเปลี่ยนไอเทม":"Plan your equipment and preview stat changes before swapping items","ดูเบสอุปกรณ์ตามประเภท เลเวล และสเตตัสที่บิลด์ต้องการ":"Find bases by type, level and the stats your build needs","เทียบหมวก เสื้อ ถุงมือ รองเท้า แหวน สร้อย เข็มขัด และของมือรอง":"Compare armour, jewellery, belts and off-hand items","กรองม็อด Waystone และหาไอเทมใน Stash หรือร้านค้า":"Filter Waystone mods and find items in your stash or at vendors","ไฟ":"Fire","น้ำแข็ง":"Cold","สายฟ้า":"Lightning","เคออส":"Chaos","จำนวนครั้งการโจมตีต่อวินาที":"Attacks per Second","การโจมตีต่อวินาที":"Attacks per Second","โอกาสปะทะคริติคอล":"Critical Hit Chance","โอกาสคริติคอล":"Critical Chance","ความเสียหายกายภาพ":"Physical Damage","ความเสียหายธาตุ":"Elemental Damage","ความเสียหายไฟ":"Fire Damage","ความเสียหายน้ำแข็ง":"Cold Damage","ความเสียหายสายฟ้า":"Lightning Damage","ความเสียหายเคออส":"Chaos Damage","อ่านช่วงดาเมจในบรรทัด “":"Cannot read the damage range in “","” ไม่ได้ ลองกรอกตัวเลขด้านล่าง":"”. Enter the numbers below.","ช่วงดาเมจไม่ถูกต้อง ตรวจว่า Min ไม่สูงกว่า Max":"Invalid range. Min must not exceed Max.","คัดลอกไอเทมทั้งชิ้นให้มีบรรทัดความเสียหายและจำนวนครั้งการโจมตีต่อวินาที หรือกรอกตัวเลขด้านล่าง":"Copy the entire item including damage and attacks per second, or enter the numbers below.","อาวุธที่ใช้อยู่":"Current weapon","อาวุธที่จะเทียบ":"New weapon","วางข้อความอาวุธไทยหรืออังกฤษ":"Paste Thai or English weapon text","ตัวเลขเกินช่วงที่คำนวณได้":"Values exceed the calculation limit","กรอกเอง ·":"Manual ·","ไอเทมตัวอย่าง · วางของคุณทับได้เลย":"Example item · Paste yours here","แก้ไขหรือวางข้อความใหม่":"Edit or paste new text","วางข้อความเพื่อคำนวณอัตโนมัติ":"Paste item text to calculate automatically","ใส่อาวุธอีกชิ้นเพื่อเทียบ":"Add another weapon to compare","DPS · B เทียบกับ A":"DPS · B vs A","กด Ctrl + V เพื่อวางไอเทม":"Press Ctrl + V to paste an item","ใส่ Min และ Max ของ":"Enter Min and Max for","โดยให้ Min ≤ Max":"with Min ≤ Max","แทนที่ข้อมูลอาวุธ A และ B ด้วยไอเทมตัวอย่างหรือไม่?":"Replace weapons A and B with examples?","กด Ctrl + C เพื่อคัดลอก Regex":"Press Ctrl + C to copy the regex","คัดลอกแล้ว":"Copied","คัดลอก Regex แล้ว":"Regex copied","ข้อความนี้เข้ากับเงื่อนไข":"Text matches","ข้อความนี้ไม่เข้ากับเงื่อนไข":"Text does not match","รายการ":"results","· เลื่อนดูเพิ่ม":"· Scroll for more","ไม่พบคำนี้ในชุดม็อด ลองเพิ่มคำค้นเองด้านล่าง":"No matching mods. Add a custom keyword below.","เกิน":"Over by","ตัวอักษร ลองตัดเงื่อนไขหรือใช้คำที่สั้นลง":"characters. Remove a filter or shorten a keyword.","ลบเงื่อนไข":"Remove filter","ยังไม่มี Preset ที่บันทึก":"No saved presets","ใช้ Preset":"Load preset","แล้ว":"loaded","ลบ Preset":"Delete preset","เขียนทับ Preset":"Overwrite preset","หรือไม่?":"?","บันทึก Preset แล้ว":"Preset saved","บันทึกในแท็บนี้แล้ว เบราว์เซอร์ปิดการจัดเก็บ":"Saved for this tab only. Browser storage is disabled.","ถ้าใช้สกิลโจมตีและเริ่มเคลียร์ช้า ลองเทียบ Weapon DPS ของชิ้นจริงกับที่ใส่อยู่ ส่วนสายเวทให้ดูเลเวลสกิล สกิลที่อาวุธให้ และม็อดที่เข้ากับบิลด์":"If clearing slows down, compare your weapon’s DPS with the replacement. Casters should check skill levels, granted skills and relevant mods.","เทียบอาวุธใน Weapon DPS":"Compare weapon DPS","ดูสกิลที่เบสให้ เลเวลสกิล และม็อดที่เพิ่มดาเมจให้สกิลหลัก คทา Sceptre ให้ดู Spirit กับผลที่ช่วยมินเนียนหรือเพื่อนร่วมทีมด้วย":"Check granted skills, skill levels and damage modifiers for your main skill. On sceptres, also consider Spirit and benefits for minions or allies.","ดูว่ามือรองให้อะไรกับบิลด์ เช่น Block, Energy Shield หรือ Implicit ของ Quiver เช็กด้วยว่าใช้คู่กับอาวุธและสกิลที่ใส่อยู่ได้":"Check block, energy shield or quiver implicits. Make sure your off-hand works with your weapon and skill.","เทียบของมือรอง A/B":"Compare off-hand items","ถ้าโดนแรงขึ้น ให้เช็ก Life, Resistance และพลังป้องกันชนิดที่บิลด์ใช้ สำหรับรองเท้าให้เทียบ Movement Speed บนชิ้นจริงด้วย":"Check life, resistances and the defences your build uses. For boots, compare movement speed too.","เทียบอุปกรณ์ใน Gear Compare":"Compare gear","หา Implicit ที่เติมสิ่งที่ขาด เช่น Resistance หรือ Attribute แล้วดูม็อดบนชิ้นจริงประกอบ แหวนเบสเดิมยังมีประโยชน์ถ้าให้ค่าที่ต้องการ":"Look for implicits that fill gaps in resistances or attributes. Check actual mods before replacing a useful ring.","เมื่อกดแล้วฟื้นไม่พอ ให้เทียบปริมาณที่ฟื้นต่อครั้ง เวลา และค่า Charges ส่วน Charm ให้เลือกตามสถานะหรือดาเมจที่เจอบ่อย":"Compare recovery per use, duration and charges. Choose charms for ailments and damage you encounter often.","Jewel ใช้กับช่องบนต้นไม้ Passive ส่วน Relic ใช้กับ Trial of the Sekhemas เลือกตามม็อดที่ช่วยบิลด์หรือช่วยผ่าน Trial":"Jewels fit the passive tree. Relics help in the Trial of the Sekhemas. Look for useful modifiers.","ข้อมูลเกม · ยังไม่ยืนยันแหล่งหา":"Game data · Source unconfirmed","Legacy · เลิกดรอปใน 1.0":"Legacy · Retired in 1.0","· อ้างอิง":"· Reference","ดรอป":"Drop","ใส่":"Equip","ไม่มีเบสทั่วไปในช่วงเลเวลถัดไปสำหรับตัวกรองนี้":"No regular bases match the next level range.","จาก":"of","ชื่อในรายการ":"bases","0 รายการ":"0 results","หน้า":"Page","กรอกเลเวลเป็นเลขเต็มตั้งแต่ 1 ถึง 100":"Enter a whole number from 1 to 100","หมวดนี้มีไว้ใช้อ้างอิงจากไฟล์เกม":"This category is for reference only.","เช็ก Attribute บนชิ้นจริง รายการที่มีเฉพาะเลเวลดรอปจะแสดงคำว่า “ดรอป”":"Check the actual item’s attributes. Bases with only a drop level are marked “Drop”.","ชื่อในชุดหลัก · RePoE":"core bases · RePoE","Block บนไอเทม":"Block","Armour บนไอเทม":"Armour","Evasion บนไอเทม":"Evasion","Energy Shield บนไอเทม":"Energy Shield","Runic Ward บนไอเทม":"Runic Ward","Spirit บนไอเทม":"Spirit","หมวก":"Helmet","เสื้อเกราะ":"Body armour","ถุงมือ":"Gloves","รองเท้า":"Boots","แหวน":"Ring","สร้อย":"Amulet","เข็มขัด":"Belt","เกราะ":"Armour","ค่าเกราะ":"Armour","การหลบหลีก":"Evasion","อัตราการหลบหลีก":"Evasion Rating","โล่พลังงาน":"Energy Shield","โอกาสบล็อค":"Block chance","โอกาสบล็อก":"Block chance","วอร์ดอักขระ":"Runic Ward","สปิริต":"Spirit","พลังชีวิตสูงสุด":"Maximum Life","มานาสูงสุด":"Maximum Mana","ค่าคุณสมบัติทั้งหมด":"All Attributes","ค่าคุณสมบัติทุกชนิด":"All Attributes","ความแม่นยำ":"Accuracy","ความเร็วในการเคลื่อนที่":"Movement Speed","ความเร็วในการโจมตี":"Attack Speed","ความเร็วในการร่าย":"Cast Speed","ความเสียหายเวท":"Spell Damage","ความเร็วโพรเจกไทล์":"Projectile Speed","โบนัสความเสียหายคริติคอล":"Critical Damage Bonus","ทุกธาตุ":"All elemental","กายภาพ":"Physical","ไอเทมมีข้อจำกัดในการคราฟ":"Crafting restricted","นับช่องไม่ครบ · ลอง Ctrl + Alt + C":"Incomplete count · Try Ctrl + Alt + C","ประเมินจากม็อด ·":"Estimated ·","เหลือ":"Remaining","ช่อง":"slots","เต็มทุกช่อง":"All slots filled","ค่าคงที่":"Fixed value","ค่าปัจจุบัน":"Current","· ช่วง":"· Range","ตำแหน่งในช่วง Roll":"Roll position","ค่าสูงสุด":"Maximum","อีก":"Another","ถึงค่าสูงสุด":"to maximum","· ช่วงจาก RePoE":"· RePoE range","· ช่วงจากไอเทม":"· Item range","· ต่อเม็ด":"· Per rune","ผลรวม":"Total","รูว่าง":"Empty socket","มีรูน · ไม่ทราบชนิด":"Unknown rune","อาวุธ":"Weapon","ไม่พบประเภทไอเทม":"Unknown item type","(ม็อด)":"(mod)","Weapon DPS ของชิ้น":"Weapon DPS","DPS บนไอเทม":"DPS","APS บนไอเทม":"APS","Crit บนไอเทม":"Crit","· ประเมินจาก RePoE":"· Estimated from RePoE","บนไอเทม":"on item","ของชิ้น":"on item","ถ้าบิลด์ใช้ Block ให้ดู Block ที่ได้หรือเสียก่อน แล้วเทียบ Armour, Evasion, Energy Shield และ Resistance ตามชนิดป้องกันที่ใช้ เช็กสกิลที่โล่ให้ด้วย โดยเฉพาะ Raise Shield กับ Parry":"For block builds, check the change in block first. Compare armour, evasion, energy shield and resistances, then check for skills such as Raise Shield or Parry.","ถ้าต้องการให้ตีแรงขึ้น ให้เทียบดาเมจบวกในธาตุที่บิลด์ใช้ แล้วดู Attack Speed, +Level สกิล และม็อดอย่าง Poison, Pierce หรือ Chain ตามสกิลหลัก":"Compare flat damage for your build’s damage types, then attack speed, skill levels and effects such as poison, pierce or chain.","สำหรับสายเวท ให้ดู +Level ของสกิลที่ใช้, Spell Damage และ Cast Speed ควบคู่กับ Energy Shield ส่วน Sceptre ให้ดู Spirit และสกิลที่ให้":"For casters, compare skill levels, spell damage, cast speed and energy shield. On sceptres, check Spirit and granted skills.","เริ่มจากสเตตัสที่บิลด์ใช้จริง เช่น Life, Resistance, +Level สกิล หรือม็อดเฉพาะตัว แล้วดูว่าชิ้นใหม่แลกอะไรไปบ้าง":"Start with the stats your build needs, such as life, resistances or skill levels. Check what you lose by swapping.","Weapon DPS ในตารางเป็นของอาวุธแต่ละชิ้น เมื่อใช้ Dual Wield ให้เทียบสกิลที่ใช้จริงและเช็กว่าสกิลสลับมือหรือโจมตีด้วยสองมือ":"Weapon DPS is per weapon. For dual wielding, check whether your skill alternates weapons or uses both at once.","ของที่ใช้อยู่":"Current item","ของที่จะเทียบ":"New item","วางข้อความไอเทมไทยหรืออังกฤษ":"Paste Thai or English item text","ไม่มีม็อดที่ต่าง":"No different mods","จุด":"points","ธนู":"Bow","วางข้อความธนูที่ระบุแล้วและมีบรรทัดความเสียหายกับจำนวนครั้งการโจมตีต่อวินาที":"Paste an identified bow with damage and attacks per second.","· ซองทั้งสองไม่มีบรรทัดดาเมจบวกที่ใช้ในสูตรนี้":"· Neither quiver adds flat damage used in this estimate.","คัดลอกไอเทมหนึ่งชิ้นให้มีระดับความหายาก ชื่อ และบรรทัดคั่น":"Copy a single item including rarity, name and separators.","รอข้อความไอเทม":"Waiting for item text","ผลต่างเป็น B เทียบกับ A · avg คือค่าเฉลี่ย":"B compared with A · avg = average","อุปกรณ์คนละประเภท ตรวจช่องสวมใส่ก่อนเปลี่ยน":"Different item types. Check the slot before swapping.","โหลดตัวอย่างทับไอเทม A/B หรือไม่?":"Replace items A and B with examples?","ปิด":"Close","ค้นหา เช่น Ice Shot":"Search, e.g. Ice Shot","ย้อนกลับ":"Back","ค้นหาชื่อหรือแท็ก เช่น Ice Shot, น้ำแข็ง":"Search by name or tag, e.g. Ice Shot, cold","ค้นหาชื่อหรือแท็ก":"Search by name or tag","เย็น":"Cold","ไฟฟ้า":"Lightning","หน้าไม้":"Crossbow","ดาบ":"Sword","หอก":"Spear","กระบอง":"Mace","พิษ":"Poison","เวท":"Spell","โจมตี":"Attack","ลูกน้อง":"Minion","มิเนียน":"Minion","ประชิด":"Melee","พื้นที่":"Area","เคลื่อนที่":"Movement","ยิง":"Projectile","ยังไม่มีคำอธิบายในฐานข้อมูลเกม":"No description available in the game data.","ดูรูป":"Browse","ดูเพิ่ม":"Show more","ไม่พบสกิล ลองเปลี่ยนคำค้นหรือตัวกรอง":"No skills found. Try another search or filter.","ทุกสี":"All colours","แดง":"Red","เขียว":"Green","ฟ้า":"Blue","ขาว":"White","เลือกสกิลหลัก":"Choose a main skill","เลือก Gem ·":"Choose gem ·","แนะนำ":"Recommended","สกิล":"Skills","แก้ไข":"Edit","Skills & Sockets · ตัวอย่าง":"Skills & Sockets · Example","กลับชุดฉัน":"My skills","ชุดตัวอย่าง · คลิกการ์ดเพื่อคัดลอกสกิลไปยังชุดของฉัน":"Example build · Select a card to copy the skill to your build.","คลิกการ์ดเพื่อแก้ไขสกิลและ Socket":"Select a card to edit its skill and sockets.","กด + เพิ่มสกิล เพื่อเริ่มจัดชุดของคุณ":"Choose + Add skill to start your build.","บันทึกลงเบราว์เซอร์ไม่ได้":"Browser storage unavailable","ค้นหา Support หรือสกิล":"Find a support or skill","ลบ Socket":"Remove socket","ลบกลุ่มสกิลนี้?":"Delete this skill group?","สกิลนี้มาจากอุปกรณ์ กรุณาสวมไอเทมใน Equipment":"Equip the item that grants this skill first.","มือหลัก":"Main hand","มือรอง":"Off hand","แหวน 1":"Ring 1","แหวน 2":"Ring 2","บันทึกในเบราว์เซอร์นี้แล้ว":"Saved in this browser","บันทึกไม่ได้ · ข้อมูลอาจหายเมื่อปิดหน้า":"Could not save. Changes may be lost when this page closes.","โหลดข้อมูลที่บันทึกไว้ไม่ได้":"Could not load saved data","Maximum Life (ม็อด)":"Maximum Life (mod)","Maximum Mana (ม็อด)":"Maximum Mana (mod)","Movement Speed (ม็อด)":"Movement Speed (mod)","ว่าง":"Empty","พร้อมสวมที่":"Ready to equip in","· จะแทนที่":"· Replaces","อ่านอุปกรณ์ไม่ได้ ลองคัดลอกไอเทมสวมใส่ทั้งชิ้น":"Could not read this equipment. Copy the whole item.","วางชิ้นใหม่เพื่อดูผลต่างก่อนเปลี่ยน":"Paste a replacement to preview changes.","เลือกช่องหรือวางไอเทมเพื่อเริ่มจัดชุด":"Choose a slot or paste an item to get started.","ชิ้นใหม่":"New item","สวมอยู่":"Equipped","ค่าปัจจุบัน · ผลต่าง":"Current · Change","ถอด":"Unequip","ออกจากชุดนี้?":"from this build?","แทนที่ไอเทม A/B ในหน้าเปรียบเทียบด้วยชุดที่เลือก?":"Replace the items in comparison slots A and B?","ไม่มีค่าสเตตัสในโค้ดนี้":"No stats in this code","ไม่มีอุปกรณ์ในชุดนี้":"No equipment in this set","สกิลหลัก":"Main skill","ไม่มี Gems ในชุดนี้":"No gems in this set","กำลังอ่านบิลด์…":"Reading build…","บันทึกบิลด์ในเบราว์เซอร์นี้แล้ว":"Build saved in this browser","แสดงบิลด์แล้ว แต่บันทึกในเบราว์เซอร์ไม่ได้":"Build loaded but could not be saved in this browser","วางโค้ดจาก Path of Building แทนลิงก์":"Paste a Path of Building code instead of a link.","อ่านไม่ได้ กรุณาวางโค้ด PoB หรือ XML ให้ครบทั้งชุด":"Could not read this build. Paste the complete PoB code or XML.","คัดลอกโค้ดบิลด์แล้ว":"Build code copied","กด Ctrl + C เพื่อคัดลอก":"Press Ctrl + C to copy","ลบบิลด์ PoB ที่นำเข้าออกจากเบราว์เซอร์นี้?":"Remove this imported PoB build from this browser?","ลบข้อมูลไม่ได้":"Could not remove saved data","ข้อความไอเทม":"Item text","วางไอเทม":"Paste item","ล้างไอเทม":"Clear item","กรอกตัวเลขเอง":"Enter values manually","ใช้ตัวเลขนี้":"Use values","ดูอีก":"Show","รูปแบบ":"more variants","+ เพิ่มสกิล":"+ Add skill","ข้อมูลภาษาไทยจาก":"Thai data from","และคำแปลเพิ่มเติม":"and additional translations","จัดกลุ่มสกิล":"Edit skill group","+ เพิ่ม Socket":"+ Add socket","เลือก Support หรือสกิลที่เชื่อมได้ตามบิลด์ ระบบยังไม่ตรวจเงื่อนไขการใช้งานในเกม":"Choose a support or linked skill. In-game compatibility is not checked.","บันทึกสกิล":"Save skill","ลบกลุ่ม":"Delete group","กลับ":"Back","เครื่องประดับ":"Jewellery","ใส่คำค้นโดยตัดเครื่องหมาย \" และ ! ที่ต้นคำออก แล้วเลือกโหมดจากเมนู":"Remove leading quotes and !, then choose a mode from the menu."};
+  const button=byId("language-switch");
+  const original=new WeakMap();
+  const attributes=["aria-label","title","placeholder","alt","data-label","data-title","label"];
+  let english=false;
+  try{english=localStorage.getItem("wraeclast-language")==="en";}catch{}
+  const dynamic=["DPS · B เทียบกับ A","กรอกเอง ·","ข้อความไอเทม","ล้างไอเทม","วางไอเทม","ใส่ Min และ Max ของ","โดยให้ Min ≤ Max","อ่านช่วงดาเมจในบรรทัด “","” ไม่ได้ ลองกรอกตัวเลขด้านล่าง","รายการ","· เลื่อนดูเพิ่ม","เกิน","ตัวอักษร ลองตัดเงื่อนไขหรือใช้คำที่สั้นลง","ลบเงื่อนไข","ใช้ Preset","ลบ Preset","เขียนทับ Preset","แล้ว","หรือไม่?","ดรอป","ใส่","จาก","ชื่อในรายการ","หน้า","ดูอีก","รูปแบบ","ชื่อในชุดหลัก · RePoE","· อ้างอิง","ประเมินจากม็อด ·","เหลือ","ช่อง","เต็มทุกช่อง","ค่าคงที่","ค่าปัจจุบัน","· ช่วงจาก RePoE","· ช่วงจากไอเทม","· ช่วง","ตำแหน่งในช่วง Roll","ค่าสูงสุด","อีก","ถึงค่าสูงสุด","· ต่อเม็ด","ผลรวม","มีรูน · ไม่ทราบชนิด","รูว่าง","(ม็อด)","บนไอเทม","ของชิ้น","· ประเมินจาก RePoE","จุด","· ซองทั้งสองไม่มีบรรทัดดาเมจบวกที่ใช้ในสูตรนี้","เลือก Gem ·","แก้ไข","ปิด","พร้อมสวมที่","· จะแทนที่","ว่าง","ถอด","ออกจากชุดนี้?","มือหลัก","มือรอง","แหวน 1","แหวน 2","หมวก","เสื้อเกราะ","ถุงมือ","รองเท้า","เข็มขัด","สร้อย"];
+  dynamic.sort((a,b)=>b.length-a.length);
+  function translate(s){
+    if(!english||!/[ก-๙]/.test(s))return s;
+    const text=s.trim();
+    if(messages[text])return s.replace(text,()=>messages[text]);
+    for(const prefix of ["เลือก","เลี่ยง","ลบเงื่อนไข","แก้ไข","ข้อความไอเทม","ล้างไอเทม"]){
+      if(text.startsWith(prefix+" "))return s.replace(prefix,messages[prefix]);
+    }
+    if(text.startsWith("พร้อมสวมที่"))return s.replace(/^พร้อมสวมที่(.+?)( · จะแทนที่ |$)/,(_,slot,sep)=>"Ready to equip in "+(messages[slot]||slot)+(sep?" · Replaces ":""));
+    if(text.startsWith("ถอด "))return s.replace(/^ถอด /,"Unequip ").replace(/ ออกจากชุดนี้\?$/," from this build?");
+    if(text.startsWith("เขียนทับ Preset "))return s.replace("เขียนทับ Preset ","Overwrite preset ").replace(/ หรือไม่\?$/,"?");
+    if(text.startsWith("อ่านช่วงดาเมจในบรรทัด"))return s.replace("อ่านช่วงดาเมจในบรรทัด","Cannot read the damage range in").replace("ไม่ได้ ลองกรอกตัวเลขด้านล่าง","Enter the numbers below.");
+    if(text.startsWith("ใช้ Preset ")||text.startsWith("ลบ Preset "))return s.replace(/^ใช้ Preset /,"Load preset ").replace(/^ลบ Preset /,"Delete preset ").replace(/ แล้ว$/," · Loaded");
+    if(text.startsWith("เลือก Gem · "))return s.replace("เลือก Gem · ","Choose gem · ");
+    if(text.includes(" · ")&&messages[text.split(" · ")[0]]&&text.endsWith("ว่าง"))return messages[text.split(" · ")[0]]+" · Empty";
+    let result=s;
+    for(const k of dynamic)if(result.includes(k)&&messages[k])result=result.replaceAll(k,messages[k]);
+    return result;
+  }
+  function update(node,key,raw){
+    if(!raw)return;
+    if(key==="title"&&node.id==="language-switch")return;
+    const prior=original.get(node)?.[key];
+    const source=prior&&prior.output===raw?prior.source:raw;
+    if(!/[ก-๙]/.test(source))return;
+    const output=translate(source);
+    if(output===raw)return;
+    if(!original.has(node))original.set(node,{});
+    original.get(node)[key]={source,output};
+    if(key==="text")node.nodeValue=output;
+    else node.setAttribute(key,output);
+  }
+  const skip='script,style,textarea,code,kbd,pre,datalist,svg,[translate="no"],.preset-row button:first-child,.gear-lines>div,.gear-copy>label,.ch-title,.gp-name,.sk-primary,.sk-link,#pb-title,#pb-description,#gem-tip p,#gem-tip strong';
+  function visit(n){
+    if(n.nodeType===3){
+      if(n.parentElement&&!n.parentElement.closest(skip))update(n,"text",n.nodeValue);
+    }else if(n.nodeType===1&&!n.matches("script,style,svg,textarea,datalist")){
+      for(const key of attributes)if(n.hasAttribute(key))update(n,key,n.getAttribute(key));
+      for(const child of n.childNodes)visit(child);
+    }else if(n.nodeName==="TEXTAREA")for(const key of attributes)update(n,key,n.getAttribute(key));
+  }
+  const observer=new MutationObserver(records=>{
+    if(!english)return;
+    for(const r of records){
+      if(r.type==="childList")r.addedNodes.forEach(visit);
+      else if(r.type==="attributes")update(r.target,r.attributeName,r.target.getAttribute(r.attributeName));
+      else visit(r.target);
+    }
+  });
+  function apply(){
+    observer.disconnect();
+    document.documentElement.lang=english?"en":"th";
+    button.setAttribute("aria-label",english?"Switch to Thai":"เปลี่ยนเป็นภาษาอังกฤษ");
+    button.title=english?"ภาษาไทย":"English";
+    button.setAttribute("aria-pressed",String(english));
+    visit(document.body);
+    if(english)observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:attributes,childList:true,characterData:true});
+  }
+  button.onclick=()=>{
+    english=!english;
+    try{localStorage.setItem("wraeclast-language",english?"en":"th");}catch{}
+    apply();
+  };
+  return {apply,translate};
+})();
+function toolkitConfirm(text){return window.confirm(toolkitLanguage.translate(text));}
 
 const routes = {
   dps: ["Weapon DPS", "วางข้อความอาวุธจากเกม แล้วเทียบ DPS แยกตามประเภทดาเมจ"],
@@ -2038,7 +2124,7 @@ for (const slot of slots) {
 }
 byId("load-example").addEventListener("click", () => {
   if (slots.some(slot => !weapons[slot].sample && (weapons[slot].text || weapons[slot].manual)) &&
-      !window.confirm("แทนที่ข้อมูลอาวุธ A และ B ด้วยไอเทมตัวอย่างหรือไม่?")) return;
+      !toolkitConfirm("แทนที่ข้อมูลอาวุธ A และ B ด้วยไอเทมตัวอย่างหรือไม่?")) return;
   weapons = Object.fromEntries(slots.map((slot, i) => [slot, sampleWeapon(examples[i])]));
   changeWeapons();
 });
@@ -2359,7 +2445,7 @@ byId("preset-form").addEventListener("submit", event => {
   const preset = { name, category: regexState.category, choice: structuredClone(currentChoice()) };
   const index = regexState.presets.findIndex(entry => entry.name.toLowerCase() === name.toLowerCase());
   if (index >= 0) {
-    if (!window.confirm("เขียนทับ Preset " + name + " หรือไม่?")) return;
+    if (!toolkitConfirm("เขียนทับ Preset " + name + " หรือไม่?")) return;
     regexState.presets[index] = preset;
   } else {
     regexState.presets.push(preset);
@@ -3456,7 +3542,7 @@ function openOffhand() {
   bowInput.addEventListener("input", update);
   byId("offhand-use-bow").addEventListener("click", () => { bowInput.value = weapons.a.text.slice(0, bowInput.maxLength); update(); });
   byId("offhand-demo").addEventListener("click", () => {
-    if (!isDemo && fields.some(field => field.value) && !window.confirm("โหลดตัวอย่างทับไอเทม A/B หรือไม่?")) return;
+    if (!isDemo && fields.some(field => field.value) && !toolkitConfirm("โหลดตัวอย่างทับไอเทม A/B หรือไม่?")) return;
     const kind = byId("offhand-example").value;
     for (const [index, input] of fields.entries()) input.value = offhandExamples[kind][index];
     if (kind === "quiver" && !bowInput.value.trim()) bowInput.value = examples[0];
@@ -3581,7 +3667,7 @@ const socketDeck=(()=>{
     node(text,"small",kind||"Support Gem");
     const th=gem[7];
     if(th){
-      if(th[0]!==name)node(text,"small"," · "+th[0]);
+      if(th[0]!==name)node(text,"small"," · "+th[0],"gem-th-name");
       node(tip,"p",th[1]);
     }
     if(description)node(tip,"p",description,th?"gem-en":"");
@@ -3791,7 +3877,7 @@ const socketDeck=(()=>{
   byId("sk-add").onclick=()=>{open([],-1);browse(main);};
   byId("sk-example").onclick=()=>{example=!example;draw();};
   byId("sk-link").onclick=()=>browse(addLink());
-  byId("sk-delete").onclick=()=>{if(confirm("ลบกลุ่มสกิลนี้?")){groups.splice(editing,1);save();}};
+  byId("sk-delete").onclick=()=>{if(toolkitConfirm("ลบกลุ่มสกิลนี้?")){groups.splice(editing,1);save();}};
   byId("sk-form").onsubmit=e=>{
     e.preventDefault();
     const row=[main,...links.querySelectorAll("input")].map(f=>lookup(f.value)?.[0]||f.value.trim());
@@ -3799,7 +3885,7 @@ const socketDeck=(()=>{
     for(const field of [main,...links.querySelectorAll("input")]){
       if(field===main&&sourceKey)continue;
       if(itemOnly(lookup(field.value))){
-        field.setCustomValidity("สกิลนี้มาจากอุปกรณ์ กรุณาสวมไอเทมใน Equipment");
+        field.setCustomValidity(toolkitLanguage.translate("สกิลนี้มาจากอุปกรณ์ กรุณาสวมไอเทมใน Equipment"));
         field.reportValidity();return;
       }
     }
@@ -3953,7 +4039,7 @@ function initCharacter(){
     save();reset();socketDeck.equippedSkills(gear);
   };
   byId("ch-remove").onclick=()=>{
-    if(confirm("ถอด "+gear.get(slot).item.name+" ออกจากชุดนี้?")){
+    if(toolkitConfirm("ถอด "+gear.get(slot).item.name+" ออกจากชุดนี้?")){
       gear.delete(slot);save();reset();socketDeck.equippedSkills(gear);
     }
   };
@@ -3967,7 +4053,7 @@ function initCharacter(){
       return (field.value || (weapon && weapons[id].manual)) &&
         field.value!==(i?draft?.raw||"":old.raw) && !(weapon && weapons[id].sample);
     });
-    if(changed && !confirm("แทนที่ไอเทม A/B ในหน้าเปรียบเทียบด้วยชุดที่เลือก?"))return;
+    if(changed && !toolkitConfirm("แทนที่ไอเทม A/B ในหน้าเปรียบเทียบด้วยชุดที่เลือก?"))return;
     for(const [id,entry] of [["a",old],["b",draft]]){
       const field=byId(prefix+id);
       field.value=entry?.raw||"";
@@ -4131,7 +4217,7 @@ function initPob(){
     catch{code.value=saved;code.select();msg.textContent="กด Ctrl + C เพื่อคัดลอก";}
   };
   byId("pb-remove").onclick=()=>{
-    if(!confirm("ลบบิลด์ PoB ที่นำเข้าออกจากเบราว์เซอร์นี้?"))return;
+    if(!toolkitConfirm("ลบบิลด์ PoB ที่นำเข้าออกจากเบราว์เซอร์นี้?"))return;
     try{localStorage.removeItem(key);}catch{msg.textContent="ลบข้อมูลไม่ได้";return;}
     code.value=saved=msg.textContent="";
     for(const id of ["title","stats","board","more","description","gems","skillset","itemset"])byId("pb-"+id).replaceChildren();
@@ -4177,6 +4263,8 @@ document.addEventListener("pointermove", event => {
 document.documentElement.addEventListener("pointerleave", dimAsciiWallpaper);
 window.addEventListener("blur", dimAsciiWallpaper);
 asciiPointer.addEventListener("change", dimAsciiWallpaper);
+
+toolkitLanguage.apply();
 
 </script>
 </body>
