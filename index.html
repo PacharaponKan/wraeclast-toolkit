@@ -1357,7 +1357,16 @@ html:lang(en) #ch-slots button span{font-size:11px}
 #planner .bp-stack #bp-math .sk-field{min-width:0}
 #planner .bp-stack #bp-attack{min-width:0}
 #planner .bp-stack #bp-total{color:#ffcf77}
-@media(min-width:1151px) and (max-width:1360px){#planner .bp-stack #bp-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}</style></head>
+@media(min-width:1151px) and (max-width:1360px){#planner .bp-stack #bp-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><style>
+#bp-defense>div,#bp-defense details>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:10px}
+#bp-defense label{display:grid;align-content:space-between;gap:3px;font-size:13px}
+#view-character #bp-defense .field{width:100%;min-width:0;height:37px;padding:5px 8px}
+#bp-defense input:invalid{border-color:#ff8680}
+#bp-defense summary{color:#ebca90;cursor:pointer;font-size:14px}
+#bp-defense small{display:block;margin-top:8px;line-height:1.5;color:#bdb9ad;font-size:12px}
+#bp-rail #bp-def-link{font-size:13px}
+@media(max-width:480px){#bp-rail:not(.expanded) .rail-group:nth-child(2){display:block}}
+</style></head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="sr-only">
 <symbol id="mark" viewBox="0 0 40 44"><path d="m20 1 4.5 8 9.4 2.7-3.1 9.3 3.1 9.3-9.4 2.7-4.5 10-4.5-10-9.4-2.7 3.1-9.3-3.1-9.3 9.4-2.7Z"/><path d="m20 9 3 9 8 3-8 3-3 10-3-10-8-3 8-3Z"/><circle cx="20" cy="21" r="2"/></symbol>
@@ -4568,7 +4577,7 @@ let allocated=[];
     else $("total").after($("breakdown"));
     if(!special)return;
     const sections=page==="overview"?[["bp-gear","bp-detail"],["socket-panel","bp-tree"]]:
-      page==="config"?[["bp-config","bp-notes"],["bp-math"]]:[["bp-math"],["bp-hit-summary","bp-config","bp-detail"]];
+      page==="config"?[["bp-defense","bp-config","bp-notes"],["bp-math"]]:[["bp-math"],["bp-hit-summary","bp-defense","bp-config","bp-detail"]];
     for(const col of columns)layout.append(...col.children);
     for(const el of layout.children)if(el!==rail&&!columns.includes(el))el.hidden=true;
     sections.forEach((ids,i)=>{for(const id of ids){const el=byId(id);el.hidden=false;columns[i].append(el);}});
@@ -4580,6 +4589,82 @@ let importedStats;
   const modePick=add(primary,"select");modePick.className="field";modePick.hidden=true;
   modePick.setAttribute("aria-label","Stats source");
   modePick.onchange=drawRail;
+  const defense=plan.defense??={},damageKinds=["Physical","Fire","Cold","Lightning","Chaos"];
+  const dbox=add(layout,"section");dbox.id="bp-defense";dbox.className="ch-panel";
+  const dtitle=add(dbox,"strong"),dgrid=add(dbox,"div"),dlabels={},dinputs={};
+  const dmore=add(dbox,"details"),dsummary=add(dmore,"summary"),extraGrid=add(dmore,"div"),dinfo=add(dbox,"small");
+  const df=[
+    ["type","ชนิดฮิต","Hit type"],["size","ดาเมจก่อนลด","Raw hit",1000,1,1e8],
+    ["penalty","โทษต้านธาตุ (%)","Elemental penalty (%)",0,0,200],
+    ["avoid","โอกาสหลบรวมบล็อก (%)","Combined avoidance (%)",0,0,99],
+    ["strength","กำลังเพิ่ม","Extra Strength",0,0,1e5],["life","ชีวิตเพิ่มก่อนคูณ","Extra flat Life",0,0,1e7],
+    ["inc","เพิ่มชีวิต (%)","Increased Life (%)",0,-99,10000],
+    ["armour","เกราะรวม","Total Armour","",0,1e8],["es","โล่พลังงานรวม","Total ES","",0,1e8],
+    ["hp","ชีวิตที่ใช้ได้","Available Life","",1,1e8],
+    ...damageKinds.slice(1).map((k,i)=>[k,"ต้าน"+["ไฟ","น้ำแข็ง","สายฟ้า","เคออส"][i]+" สุทธิ %",k+" final %","",-200,90])
+  ];
+  for(const [i,[key,,,def,min,max]] of df.entries()){
+    const label=add(i<4?dgrid:extraGrid,"label");
+    dlabels[key]=add(label,"span");
+    const el=dinputs[key]=add(label,i?"input":"select");el.className="field";el.id="bp-def-"+key;
+    if(i){el.type="number";el.min=min;el.max=max;el.step="any";el.value=defense[key]??def;el.required=def!=="";}
+    else {damageKinds.forEach(k=>el.add(new Option(k,k)));el.value=damageKinds.includes(defense.type)?defense.type:"Physical";}
+    el.oninput=()=>{if(el.validity.valid){defense[key]=i&&el.value!==""?+el.value:el.value;save();}drawRail();};
+  }
+  byId("ch-level").addEventListener("input",drawRail);
+  function guard(stats){
+    const v=k=>Number(dinputs[k].value),override=(k,n)=>dinputs[k].value===""?n:v(k);
+    const level=byId("ch-level"),lv=Number(level.value||1);
+    const t=dinputs.type.value,idx=damageKinds.indexOf(t);
+    const baseStr=({Warrior:15,Druid:11,Mercenary:11,Duelist:11})[cl.value]||7;
+    let strength=baseStr+(stats.Strength||0)+v("strength"),flat=stats.Life||0,lifeInc=v("inc"),armInc=0,esInc=0,extraES=0,extraArm=0;
+    const res=damageKinds.slice(1).map(k=>stats[k+" Res"]||0);
+    const ci=allocated.some(n=>n.name==="Chaos Inoculation");
+    function read(text,passive,localES=false){
+      for(const line of text.split(/\r?\n/)){
+        const s=line.trim().replace(/\s*\((?:implicit|explicit|rune|crafted)\)$/i,"").replace(/(\d)\([\d.]+[-–][\d.]+\)/g,"$1");
+        let m;
+        if((m=s.match(/^(\d+(?:\.\d+)?)% (increased|reduced) (.+)$/i))){
+          const n=+m[1]*(m[2].toLowerCase()==="reduced"?-1:1);
+          const stat=m[3].toLowerCase();
+          if(stat==="maximum life")lifeInc+=n;
+          if(passive&&/^(armour|armour and evasion rating|armour and (maximum )?energy shield|armour, evasion and energy shield)$/.test(stat))armInc+=n;
+          if((passive||!localES&&stat==="maximum energy shield")&&/^(maximum energy shield|energy shield|armour and (maximum )?energy shield|evasion rating and (maximum )?energy shield|armour, evasion and energy shield)$/.test(stat))esInc+=n;
+        }
+        if(!passive){if(!localES&&/^\+\d+ to maximum Energy Shield$/i.test(s))extraES+=parseInt(s);continue;}
+        if((m=s.match(/^\+(\d+) to (Strength|all Attributes|Strength and Dexterity|Strength and Intelligence)$/i)))strength+=+m[1];
+        if((m=s.match(/^\+(\d+) to maximum Life$/i)))flat+=+m[1];
+        if((m=s.match(/^\+(\d+) to maximum Energy Shield$/i)))extraES+=+m[1];
+        if((m=s.match(/^\+(\d+) to Armour$/i)))extraArm+=+m[1];
+        if((m=s.match(/^([+-]?\d+)% to (Fire|Cold|Lightning|Chaos|all Elemental) Resistances?$/i)))res.forEach((_,i)=>{if(m[2].toLowerCase()===damageKinds[i+1].toLowerCase()||i<3&&/^all/i.test(m[2]))res[i]+=+m[1];});
+      }
+    }
+    for(const n of allocated)read(n.stats||"",true);
+    for(const {raw,item} of totals.gear?.values()||[])read(raw,false,item.stats.has("Energy Shield บนไอเทม"));
+    const hp=Math.max(1,Math.round((16+12*lv+2*strength+flat+v("life"))*(1+lifeInc/100)));
+    const ar=Math.max(0,Math.round(((stats.Armour||0)+extraArm)*(1+armInc/100)));
+    const shield=Math.max(0,Math.round(((stats["Energy Shield"]||0)+extraES)*(1+esInc/100)));
+    const life=ci?1:override("hp",hp),arm=override("armour",ar),es=override("es",shield);
+    const finals=res.map((n,i)=>Math.min(75,n-(i<3?v("penalty"):0)));
+    for(const [k,n] of Object.entries({hp,armour:ar,es:shield,...Object.fromEntries(finals.map((n,i)=>[damageKinds[i+1],n]))}))dinputs[k].placeholder=String(n);
+    const resist=finals.map((n,i)=>override(damageKinds[i+1],n));
+    const pool=life+es;
+    const maxPhys=Math.min(pool*10,(pool+Math.sqrt(pool*pool+.4*pool*arm))/2);
+    const max=[maxPhys,...resist.map((n,i)=>(life+es*(i===3?.5:1))/(1-n/100))];
+    const dr=Math.min(.9,arm/(arm+10*v("size")));
+    const ehp=(idx?max[idx]:pool/(1-dr))/(1-v("avoid")/100);
+    dtitle.textContent=tx("การป้องกัน · ค่าประมาณ","Defence estimates");
+    df.forEach(([k,th,eng])=>dlabels[k].textContent=tx(th,eng));
+    const names=["กายภาพ","ไฟ","น้ำแข็ง","สายฟ้า","เคออส"];
+    damageKinds.forEach((k,i)=>dinputs.type.options[i].text=tx(names[i],k));
+    dsummary.textContent=tx("โบนัสและค่าจริงจากเกม","Bonuses and in-game overrides");
+    const valid=level.validity.valid&&lv>=1&&lv<=100&&Number.isInteger(lv)&&Object.values(dinputs).every(el=>el.validity.valid);
+    const details=tx("เลเวล ","Level ")+lv+" · STR "+strength+" · Life "+number(life)+" · ES "+number(es)+" · Armour "+number(arm);
+    dinfo.textContent=valid?details+" · "+tx("ลดกายภาพ ","Phys. reduction ")+number(dr*100)+"%"+(ci?" · Chaos Inoculation":"")+
+      tx(" · eHP ใช้ฮิตซ้ำชนิดเดียวที่เลือก ส่วน Max Hit เริ่มที่ชีวิตและ ES เต็ม ไม่คิดหลบหรือบล็อก นับเฉพาะม็อดที่อ่านได้ ไม่รวมฟื้นฟู บัฟ และการย้ายดาเมจ ค่าว่างในช่องยอดรวมใช้ค่าจากบิลด์"," · eHP models repeated hits of one type. Max Hit starts full and ignores avoidance. Recognized modifiers only. No recovery, buffs or damage shifting. Blank totals use build values.")+
+      (!level.value||!cl.value?tx(" · หากยังไม่เลือก ใช้เลเวล 1 หรือ STR เริ่มต้น 7"," · Missing level defaults to 1, missing class to 7 STR"):""):tx("กรุณาตรวจค่าที่กรอก","Check defence inputs");
+    return {valid,ci,life,arm,es,resist,strength,idx,max,ehp,kind:tx(names[idx],t)};
+  }
   socketDeck.setupLevels(plan,row=>{attack=row;prepareArrow();save();calculate();});
   document.addEventListener("bp-snapshot",e=>{
     importedStats=e.detail;modePick.hidden=!importedStats?.size;modePick.value="live";drawRail();
@@ -4607,6 +4692,7 @@ let importedStats;
     const stats=Object.fromEntries(totals.map(t=>[t.label,t.total]));
     expand.textContent=rail.classList.contains("expanded")?tx("ย่อสถิติ","Collapse stats"):tx("ดูสถิติอุปกรณ์","Show equipment stats");
     expand.setAttribute("aria-expanded",String(rail.classList.contains("expanded")));
+    const guardStats=guard(stats);
     const c=combat||{},fmt=v=>Number.isFinite(v)?number(v):"—";
     const gear=k=>totals.find(t=>t.label===k)?.sources.length?stats[k]:null;
     const names=tx("โบนัสจากอุปกรณ์","Equipment bonuses");
@@ -4641,22 +4727,30 @@ let importedStats;
     hit(tx("โอกาสปะทะ","Hit Chance"),c.chance,null,"%");
     hit("Hit DPS",c.dps,"#ffdc98");
     if(c.dot)hit("DoT DPS",c.dot);
-    const attrs=group(names);
-    attrs(tx("กำลัง","Strength"),gear("Strength"),r);
+    const D=guardStats;
+    const durability=group(tx("การป้องกันโดยประมาณ","Estimated defence"));
+    durability("eHP · "+D.kind,D.valid&&!(D.ci&&D.idx===4)?Math.floor(D.ehp):null,gold);
+    const maxNames=["กายภาพ","ไฟ","น้ำแข็ง","สายฟ้า","เคออส"];
+    damageKinds.forEach((k,i)=>durability(tx("รับ"+maxNames[i]+"สูงสุด",k+" Max Hit"),D.valid&&!(D.ci&&i===4)?Math.floor(D.max[i]):null,["#e1dbcf","#ff974a",blue,"#e0da54","#ff69d3"][i]));
+    if(D.ci)add(lineItems,"small",tx("ป้องกันเคออสสมบูรณ์","Chaos immune"));
+    const jump=add(lineItems,"a",tx("ปรับค่าป้องกัน","Edit defence"));jump.id="bp-def-link";jump.href="#planner/config";
+    jump.onclick=()=>setTimeout(()=>dbox.scrollIntoView({block:"center"}),130);
+    const attrs=group(tx("บิลด์และโบนัสจากของ","Build and gear"));
+    attrs(tx("กำลัง","Strength"),D.strength,r);
     attrs(tx("ความคล่องแคล่ว","Dexterity"),gear("Dexterity"),g);
     attrs(tx("ปัญญา","Intelligence"),gear("Intelligence"),b);
     const hp=group();
     hp("Weapon DPS",gear("Weapon DPS"),gold);
-    hp(tx("พลังชีวิต","Life"),gear("Life"),r);
+    hp(tx("พลังชีวิต","Life"),D.valid?D.life:null,r);
     hp(tx("มานา","Mana"),gear("Mana"),b);
-    hp(tx("โล่พลังงาน","Energy Shield"),gear("Energy Shield"),blue);
+    hp(tx("โล่พลังงาน","Energy Shield"),D.valid?D.es:null,blue);
     const def=group();
-    def(tx("เกราะ","Armour"),gear("Armour"));
+    def(tx("เกราะ","Armour"),D.valid?D.arm:null);
     def(tx("การหลบหลีก","Evasion Rating"),gear("Evasion"),g);
     const res=group();
-    ["Fire","Cold","Lightning","Chaos"].forEach((k,i)=>res(tx("ต้านทาน"+["ไฟ","น้ำแข็ง","สายฟ้า","เคออส"][i],k+" Resistance"),gear(k+" Res"),["#ff974a",blue,"#e0da54","#ff69d3"][i],"%"));
+    ["Fire","Cold","Lightning","Chaos"].forEach((k,i)=>res(tx("ต้านทาน"+["ไฟ","น้ำแข็ง","สายฟ้า","เคออส"][i],k+" Resistance"),D.valid&&!(D.ci&&i===3)?D.resist[i]:null,["#ff974a",blue,"#e0da54","#ff69d3"][i],"%"));
     group()(tx("ความเร็วเคลื่อนที่","Movement Modifier"),gear("Move Speed"),null,"%");
-    add(lineItems,"footer",tx("— ไม่มีข้อมูล · ค่าอุปกรณ์ไม่รวมค่าพื้นฐานและโทษต้านทาน","— No data · Gear excludes base stats and resistance penalties"));
+    add(lineItems,"footer",tx("— ไม่มีข้อมูล · DEX, INT และมานาแสดงโบนัสจากของ","— No data · DEX, INT and Mana show gear bonuses"));
   }
   function calculate(){
     combat=null;
