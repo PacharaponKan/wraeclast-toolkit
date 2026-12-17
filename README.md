@@ -17,11 +17,11 @@ GitHub อาจหยุดงานตามเวลาถ้าคลัง�
 
 กลไกใหม่ที่ต้องเพิ่มสูตรใน JavaScript การตีความข้อความม็อดใหม่ และคำแปลในเครื่องยังต้องปรับโค้ดเอง
 
-## PoB2 comparison beta
+## Automatic PoB2 Hit DPS
 
-The calculator keeps the existing estimate. The optional comparison downloads a compressed Lua bundle and executes it in a disposable Web Worker using Wasmoon. The input stays in the browser. It uses the primary skill group, default PoB configuration, English gear auto-equipped by PoB and allocated node IDs. Custom mitigation, manual overrides, alternate skill parts, quality, additional skill groups and passive choices are not mirrored. Hit DPS excludes DoT.
+The planner automatically calculates primary Hit DPS in a reusable Wasmoon worker after a build change. Toolkit supplies the temporary estimate, fallback and detailed breakdown. The worker resets the PoB build between runs. The input stays in the browser. It uses the primary skill group, default PoB configuration, English gear auto-equipped by PoB and allocated node IDs. Custom mitigation, manual overrides, alternate skill parts, quality, additional skill groups and passive choices are not mirrored. Hit DPS excludes DoT.
 
-Pages checks out the same PoB2 revision as the tree. pack.cjs adapts Lua syntax and omits the item browser preload. bridge.lua supplies compatibility functions for Lua 5.4 and uses HeadlessWrapper. The four fixtures test skill scaling in WebAssembly. A failed build prevents deployment. See pob-licenses.txt on the deployed site for notices.
+Pages checks out the same PoB2 revision as the tree. pack.cjs adapts Lua syntax and omits the item browser preload. bridge.lua supplies compatibility functions for Lua 5.4 and uses HeadlessWrapper. Four fixtures plus two repeated runs test scaling and isolation between builds. A failed build prevents deployment. See pob-licenses.txt on the deployed site for notices.
 
 Local build with a PoB2 checkout in ../pob-engine
 

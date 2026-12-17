@@ -39,6 +39,8 @@ local log=print
 print=function()end
 dofile("HeadlessWrapper.lua")
 local json=require("dkjson")
+function plannerRun(reset)
+if reset then newBuild() end
 local file=assert(io.open("request.json","r"))
 local input=assert(json.decode(file:read("*a")))
 file:close()
@@ -77,3 +79,5 @@ end
 local result=output()
 log(result)
 return result
+end
+return plannerRun(false)

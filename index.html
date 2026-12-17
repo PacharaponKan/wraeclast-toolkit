@@ -4317,47 +4317,69 @@ function initPlanner(){
   $("reset").onclick=()=>{plan.params={};if(!panel.hidden){delete plan.arrows[attack.name];prepareArrow();}for(const [id,,def] of params)$(id).value=def;save();calculate();};
   $("note").value=plan.note||"";$("note").oninput=()=>{plan.note=$("note").value;save();};
   let totals=[],attack;
-  const compare=add($("total").parentElement,"button"),comparison=add($("total").parentElement,"div");
-  compare.id="pob-compare";comparison.id="pob-output";$("total").after(compare,comparison);compare.className="btn ghost";compare.type="button";compare.hidden=true;
-  comparison.style.cssText="font-size:14px;line-height:1.6;white-space:pre-line;grid-column:1/-1;font-weight:400";
-  comparison.setAttribute("role","status");
-  let engine;
-  function resetComparison(){
-    engine?.terminate();engine=null;
-    comparison.textContent="";compare.hidden=true;compare.disabled=false;
+  const statusPoB=add($("total").parentElement,"div");
+  statusPoB.id="pob-output";
+  $("total").after(statusPoB);
+  statusPoB.style.cssText="font-size:14px;line-height:1.6;white-space:pre-line;grid-column:1/-1;font-weight:400";
+  statusPoB.setAttribute("role","status");
+  let readyPoB=false,engine=null,job=null,desired="",timer,watchdog,last=null,source="Toolkit";
+  function pump(){
+    if(job||!desired||last?.key===desired)return;
+    const key=desired;
+    job=key;
+    try{
+      if(!engine){
+        const worker=engine=new Worker("./pob-worker.js",{type:"module"});
+        worker.onmessage=({data})=>{if(worker===engine)finish(data.result)};
+        worker.onerror=()=>{if(worker===engine)finish()};
+      }
+      watchdog=setTimeout(()=>finish(),120000);
+      engine.postMessage(JSON.parse(key));
+    }catch{finish()}
   }
-  function offerComparison(dps){
-    if(!attack||!location.protocol.startsWith("http"))return;
-    compare.hidden=false;
-    compare.textContent=tx("เทียบ Hit DPS กับ PoB2 · ทดลอง 8 MB","Compare hit DPS with PoB2 · Beta 8 MB");
-    compare.onclick=()=>{
-      if(!cl.value){comparison.textContent=tx("เลือกคลาสก่อนเปรียบเทียบ","Select a class first");return;}
-      const payload={skill:attack.name,level:attack.lv,links:sourceControls.support.check.checked?attack.links.map(x=>x[0]):[],character:+byId("ch-level").value||1,
-        base:cl.value,asc:asc.value,nodes:sourceControls.tree.check.checked?[...chosen]:[],items:[...(sourceControls.gear.check.checked?totals.gear||[]:[])].map(([slot,g])=>[slot,g.raw])};
-      compare.disabled=true;
-      comparison.textContent=tx("กำลังโหลด PoB2…","Loading PoB2…");
-      const worker=engine=new Worker("./pob-worker.js",{type:"module"});
-      const done=result=>{
-        if(worker!==engine)return;
-        resetComparison();compare.hidden=false;
-        comparison.textContent=result;
-      };
-      const fail=()=>done(tx("PoB2 อ่านบิลด์นี้ไม่ได้ ยังใช้ค่าเดิม","PoB2 could not read this build. Existing results retained."));
-      worker.onerror=fail;
-      worker.onmessage=({data})=>{
-        if(data.error)return fail();
-        const [value,,,resist]=data.result.split("|");
-        const hit=Number(value);
-        if(!Number.isFinite(hit))return fail();
-        done("Toolkit "+number(dps)+"   ·   PoB2 "+number(hit)+" Hit DPS"+(dps>0?" ("+((hit/dps-1)*100).toFixed(1)+"%)":"")+"\n"+
-          (resist?tx("ต้านทานพื้นฐานศัตรู PoB2 ","PoB2 base enemy resistance ")+resist+"\n":"")+
-          tx("ใช้สกิลเดียวและอุปกรณ์ภาษาอังกฤษ PoB2 ใช้ค่าเริ่มต้นของศัตรูและสกิลหลัก ไม่รวมค่าปรับเอง","One skill and English gear. PoB2 uses default enemy and primary skill settings. Manual overrides excluded."));
-      };
-      worker.postMessage(payload);setTimeout(fail,120000);
+  function finish(raw){
+    clearTimeout(watchdog);
+    const key=job;
+    job=null;
+    const [dps,avg,rate,resist]=raw?.split("|")||[];
+    const valid=[dps,avg,rate].every(v=>v&&Number.isFinite(+v)&&+v>=0);
+    if(!valid){engine?.terminate();engine=null}
+    if(desired!==key){pump();return}
+    last={key,valid,dps:+dps,avg:+avg,rate:+rate,resist};
+    calculate();
+  }
+  function usePoB(){
+    const local=$("total").textContent;
+    const payload=(location.hash.startsWith("#planner")||location.hash==="#character")&&attack&&cl.value&&location.protocol.startsWith("http")&&{
+      skill:attack.name,level:attack.lv,character:+byId("ch-level").value||1,
+      base:cl.value,asc:asc.value,
+      links:sourceControls.support.check.checked?attack.links.map(x=>x[0]):[],
+      nodes:sourceControls.tree.check.checked?[...chosen]:[],
+      items:[...(sourceControls.gear.check.checked?totals.gear||[]:[])].map(([slot,g])=>[slot,g.raw])
     };
+    const key=payload?JSON.stringify(payload):"";
+    source="Toolkit";
+    if(desired!==key){
+      if(!last?.valid)last=null;
+      desired=key;clearTimeout(timer);
+      if(key&&last?.key!==key)timer=setTimeout(pump,300);
+    }
+    if(!key){
+      statusPoB.textContent=attack?tx("Toolkit · เลือกคลาสและเปิดเว็บออนไลน์เพื่อใช้ PoB2","Toolkit · Select a class and use the online planner for PoB2"):"";
+    }else if(last?.key!==key){
+      source="Toolkit · PoB2…";
+      statusPoB.textContent=tx("กำลังคำนวณ PoB2 · แสดงค่า Toolkit ชั่วคราว","Calculating PoB2 · Showing Toolkit temporarily");
+    }else if(!last.valid||(!last.dps&&combat?.dot)){
+      statusPoB.textContent=tx("Toolkit · PoB2 คำนวณบิลด์นี้ไม่ได้","Toolkit · PoB2 unavailable for this build");
+    }else{
+      source="PoB2";
+      combat={...combat,avg:last.avg,rate:last.rate,dps:last.dps};
+      $("total").textContent=number(last.dps)+" Hit DPS · PoB2";
+      statusPoB.textContent=(last.resist?tx("ต้านทานพื้นฐานศัตรู ","Enemy base resistance ")+last.resist+"\n":"")+
+        tx("PoB2 ใช้สกิลหลักและค่าเริ่มต้นของศัตรู · ค่าปรับเองและรายละเอียดด้านล่างใช้ Toolkit","PoB2 uses the primary skill and default enemy. Overrides and breakdown use Toolkit")+" · "+local;
+    }
+    treeMeter();
   }
-
-
     plan.arrows??={};
   const en=()=>document.documentElement.lang==="en";
   const tx=(th,eng)=>en()?eng:th;
@@ -4646,7 +4668,7 @@ let allocated=[];
     if(!Number.isFinite(final))return;
     if(data.length||netDot)combat={spell,avg:sum(data.map(d=>d[5]))*hit,rate,base:baseCrit,crit,multi:100*(1+bonusCrit),chance,dps:final-netDot,dot:netDot};
     $("total").textContent=number(final)+" DPS";
-    if(data.length)offerComparison(final-netDot);
+
     const table=add(reportBox,"table");table.hidden=!data.length;
     for(const [i,cells] of [[tx("ชนิด","Type"),tx("ฐาน","Base"),tx("หลังแปลง","Converted"),"Inc %","More ×","Hit","DPS"],...data].entries()){
       const tr=add(table,"tr");
@@ -4915,7 +4937,7 @@ let importedStats;
     const gear=k=>totals.find(t=>t.label===k)?.sources.length?stats[k]:null;
     const names=tx("โบนัสจากอุปกรณ์","Equipment bonuses");
     headline.textContent=attack?$("attack").selectedOptions[0]?.textContent:tx("ดาเมจอาวุธ","Weapon damage");
-    resultTitle.textContent=tx("รายละเอียดการคำนวณ","Calculation breakdown");
+    resultTitle.textContent=tx("รายละเอียดการคำนวณ · Toolkit","Calculation breakdown · Toolkit");
     lineItems.replaceChildren();
     function group(label){
       const el=add(lineItems,"div");el.className="rail-group";
@@ -4943,8 +4965,8 @@ let importedStats;
     hit(tx("โอกาสคริสุทธิ","Effective Crit Chance"),c.crit,null,"%");
     hit(tx("ตัวคูณคริ","Crit Multiplier"),c.multi,null,"%");
     hit(tx("โอกาสปะทะ","Hit Chance"),c.chance,null,"%");
-    hit("Hit DPS",c.dps,"#ffdc98");
-    if(c.dot)hit("DoT DPS",c.dot);
+    hit(source==="PoB2"?"PoB2 Hit DPS":source==="Toolkit"?"Toolkit Hit DPS":"Hit DPS · PoB2…",c.dps,"#ffdc98");
+    if(c.dot)hit("DoT DPS · Toolkit",c.dot);
     const D=guardStats;
     const durability=group(tx("การป้องกันโดยประมาณ","Estimated defence"));
     durability("eHP · "+D.kind,D.valid&&!(D.ci&&D.idx===4)?Math.floor(D.ehp):null,gold);
@@ -4979,10 +5001,10 @@ let importedStats;
     group()(tx("รัศมีอิทธิพล","Presence Radius"),D.presence,null," m");
     add(lineItems,"footer",tx("— ไม่มีข้อมูล · ค่าประมาณจากบิลด์","— No data · Estimated from build"));
   }
-  function calculate(){
-    resetComparison();combat=null;
+  function calculate(preview=false){
+    combat=null;
     if(plan.params.hit==null)$("hit").value=byId("ch-level").value?buildStats(Object.fromEntries(totals.map(t=>[t.label,t.total])),+byId("ch-level").value).hit:100;
-    try{computeDamage();}finally{drawRail();}
+    try{computeDamage();if(readyPoB&&!refreshing&&preview!==true)usePoB();}finally{drawRail();}
   }
   function computeDamage(){
     const out=$("breakdown");out.replaceChildren();
@@ -5160,7 +5182,7 @@ let importedStats;
     }
     const before=capture(),target=proposed();
     let after;
-    try{chosen=target;allocated=getBuild();calculate();after=capture();}
+    try{chosen=target;allocated=getBuild();calculate(true);after=capture();}
     finally{chosen=original;allocated=previous;calculate();}
     const wrap=add(box,"div");wrap.className="pt-diff";
     add(wrap,"small",tx("ผลทั้งเส้นทาง","Path impact")+" · "+(target.size-original.size>0?"+":"")+(target.size-original.size));
@@ -5366,7 +5388,7 @@ let importedStats;
     $("overview").hidden=panel[0]!=="overview";
     for(const col of columns)layout.append(...col.children);
     for(const el of app.querySelector(".bp-layout").children)el.hidden=!panel[3].split(" ").includes(el.id.replace(/^bp-/,""));
-    arrange(panel[0]);drawRail();
+    arrange(panel[0]);calculate();
     if(location.hash.startsWith("#planner/")&&app.hidden&&byId("pb-result").hidden===false)byId("pb-manual").click();
     if(location.hash.startsWith("#planner/")&&panel[0]!=="overview")requestAnimationFrame(()=>tabs.scrollIntoView({block:"start"}));
     paint();
@@ -5374,7 +5396,7 @@ let importedStats;
   new ResizeObserver(paint).observe(canvas);
   document.addEventListener("toolkit-language",()=>{treeText();treeMeter();inspect(selected);drawRail()});
   window.addEventListener("hashchange",route);
-  setup();route();
+  readyPoB=true;setup();route();
 }
 
 function setupBuildLibrary(){
