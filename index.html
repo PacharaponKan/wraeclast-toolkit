@@ -1277,6 +1277,12 @@ html:lang(en) #ch-slots button span{font-size:11px}
 #bp-library-actions{margin-right:auto}
 #view-character #pob-top:has(#pb-tools[hidden]) .actions{justify-content:flex-start}
 #planner .bp-tree-tools button{padding-inline:9px}
+#bp-arrow{margin:12px 0;padding:12px;border:1px solid #514634;border-radius:8px;background:#191916}
+#bp-arrow>label{display:flex;gap:9px;align-items:center;color:#ebca90;cursor:pointer}
+#bp-arrow input[type=checkbox]{accent-color:#eac179;width:17px;height:17px;flex:none}
+#bp-arrow>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:10px;margin-top:10px}
+#bp-arrow>div label{display:flex;flex-direction:column;justify-content:end;gap:5px;font-size:14px;color:#ccc6b9}
+#bp-arrow [hidden]{display:none!important}#bp-arrow input.field{width:100%;min-width:0}
 #view-character :is(#sk-editor #sk-level,#bp-level){width:105px;flex:none}
 #view-character #bp-attack{width:100%;min-width:0;flex:1}
 #sk-level-wrap .sk-field{align-items:center;color:var(--gold)}
@@ -1758,7 +1764,7 @@ html:lang(en) #ch-slots button span{font-size:11px}
 </section>
 <section id="bp-path" class="ch-panel"><div class="ch-head"><strong>เส้นทางพาสซีฟ</strong></div><p>ลากเพื่อเลื่อนแผนผัง ใช้ล้อเมาส์เพื่อซูม เลือกจุดเพื่อดูเส้นทางที่สั้นที่สุด</p><div id="bp-results"></div><div id="bp-node"></div><button class="btn" id="bp-allocate" hidden></button><div id="bp-chosen"></div><p>แผนผังสำหรับวางเส้นทาง ยังไม่ตรวจแต้มตามเลเวลหรือเงื่อนไขพิเศษของแต่ละจุด</p></section>
 <section id="bp-config" class="ch-panel"><div class="ch-head"><strong>ตั้งค่าการโจมตี</strong></div><p>กรอกตัวคูณเพิ่มเติมจากสกิลและบัฟ โดยไม่รวมค่าที่แสดงบนอาวุธแล้ว</p><div id="bp-fields"></div><button id="bp-reset" class="btn">คืนค่าเริ่มต้น</button></section>
-<section class="ch-panel" id="bp-math"><div class="ch-head"><strong>ประมาณดาเมจโจมตี</strong></div><label for="bp-attack">สกิลที่ใช้คำนวณ</label><div class="sk-field"><select class="field" id="bp-attack"></select><select class="field" id="bp-level" aria-label="Skill level"></select></div><p id="bp-effect-note"></p><div id="bp-total"></div><div id="bp-breakdown"></div><p>ใช้ DPS มือหลักและค่าที่ตั้งเองเท่านั้น ยังไม่รวมพาสซีฟ หินเสริม การแปลงธาตุ หรือการป้องกันของศัตรูโดยอัตโนมัติ</p><a href="#planner/config" id="bp-adjust" class="bp-shortcut">ตั้งค่าการโจมตี</a></section>
+<section class="ch-panel" id="bp-math"><div class="ch-head"><strong>ประมาณดาเมจโจมตี</strong></div><label for="bp-attack">สกิลที่ใช้คำนวณ</label><div class="sk-field"><select class="field" id="bp-attack"></select><select class="field" id="bp-level" aria-label="Skill level"></select></div><p id="bp-effect-note"></p><div id="bp-total"></div><div id="bp-breakdown"></div><p id="bp-legacy-note">ใช้ DPS มือหลักและค่าที่ตั้งเองเท่านั้น ยังไม่รวมพาสซีฟ หินเสริม การแปลงธาตุ หรือการป้องกันของศัตรูโดยอัตโนมัติ</p><a href="#planner/config" id="bp-adjust" class="bp-shortcut">ตั้งค่าการโจมตี</a></section>
 <section id="bp-notes" class="ch-panel"><div class="ch-head"><strong>บันทึกบิลด์</strong></div><textarea id="bp-note" class="item-text" aria-label="Build notes" placeholder="จดลำดับอัปสกิลหรือของที่อยากเปลี่ยน" maxlength="8000"></textarea></section>
 <section id="bp-detail" class="ch-panel"><div class="ch-head"><strong>แยกตามชิ้น</strong></div><div id="bp-sources"></div></section>
 </div></div></section>
@@ -3749,7 +3755,7 @@ const socketDeck=(()=>{
       if(!info)return;
       const saved=settings.skillLevels[id];
       const lv=Number.isInteger(saved)&&saved>=info.min&&saved<=info.max?saved:info.min;
-      rows.push({id,name,info,lv});
+      rows.push({id,name,info,lv,supports:groups[id]?.slice(1)||[]});
     }
     groups.forEach(([name],i)=>{if(!itemOnly(lookup(name))&&!grants.has(name))include(name,String(i));});
     for(const name of grants.keys())include(name,"item:"+name);
@@ -3770,6 +3776,9 @@ const socketDeck=(()=>{
       options(level,info,skillRows().find(row=>row.id===slot&&row.name===gem[0])?.lv);
       level.dataset.name=gem[0];
     }
+    const baseMode=!sourceKey&&settings.arrows?.[gem[0]]?.auto;
+    const label=byId("sk-level-wrap").querySelector("label");
+    label.translate=false;label.textContent=baseMode?(document.documentElement.lang==="en"?"Gem level before gear":"เลเวลเจมก่อนบวกโบนัสจากของ"):(document.documentElement.lang==="en"?"Effective skill level":"เลเวลสกิลรวมโบนัส");
     const dmg=info.damage[level.value];
     byId("sk-effect").textContent=dmg?dmg+"% Weapon Damage · "+info.speed+"% Attack Speed":"";
   }
@@ -4178,10 +4187,95 @@ function initPlanner(){
     field.value=plan.params[id]??def;
     field.oninput=()=>{if(field.value!==""&&field.validity.valid){plan.params[id]=+field.value;save();}calculate();};
   }
-  $("reset").onclick=()=>{plan.params={};for(const [id,,def] of params)$(id).value=def;save();calculate();};
+  $("reset").onclick=()=>{plan.params={};if(!panel.hidden){delete plan.arrows[attack.name];prepareArrow();}for(const [id,,def] of params)$(id).value=def;save();calculate();};
   $("note").value=plan.note||"";$("note").oninput=()=>{plan.note=$("note").value;save();};
   let totals=[],attack;
-  socketDeck.setupLevels(plan,row=>{attack=row;save();calculate();});
+  const arrowData={"Ice Shot":{"1":6,"2":6,"3":7,"4":9,"5":10,"6":11,"7":12,"8":14,"9":15,"10":17,"11":19,"12":20,"13":22,"14":24,"15":27,"16":29,"17":31,"18":34,"19":37,"20":40,"21":43,"22":47,"23":50,"24":54,"25":58,"26":62,"27":67,"28":72,"29":77,"30":82,"31":88,"32":94,"33":101,"34":107,"35":115,"36":122,"37":130,"38":139,"39":148,"40":157},"Lightning Arrow":{"1":6,"2":7,"3":8,"4":9,"5":10,"6":11,"7":12,"8":14,"9":15,"10":17,"11":19,"12":21,"13":23,"14":25,"15":27,"16":29,"17":32,"18":35,"19":37,"20":40,"21":44,"22":47,"23":51,"24":55,"25":59,"26":63,"27":68,"28":73,"29":78,"30":83,"31":89,"32":95,"33":102,"34":109,"35":116,"36":124,"37":132,"38":141,"39":150,"40":159}};
+  plan.arrows??={};
+  const en=()=>document.documentElement.lang==="en";
+  const tx=(th,eng)=>en()?eng:th;
+  const panel=document.createElement("div");
+  panel.id="bp-arrow";
+  $("effect-note").before(panel);
+  panel.translate=false;
+  const auto=document.createElement("input");auto.type="checkbox";auto.id="bp-auto";
+  const autoLabel=add(panel,"label"),caption=add(autoLabel,"span");
+  autoLabel.prepend(auto);
+  const fields=add(panel,"div"),labels={};
+  for(const [id,min,max] of [["quality",0,20],["element",-100,10000],["resist",-200,100]]){
+    const wrap=add(fields,"label");labels[id]=add(wrap,"span");
+    const input=add(wrap,"input");input.className="field";input.type="number";input.id="bp-"+id;
+    input.min=min;input.max=max;input.step=id==="quality"?1:"any";
+    input.oninput=()=>{
+      if(input.value!==""&&input.validity.valid){plan.arrows[attack.name][id]=+input.value;save();}
+      calculate();
+    };
+  }
+  auto.onchange=()=>{plan.arrows[attack.name].auto=auto.checked;save();calculate();};
+  function prepareArrow(){
+    panel.hidden=!arrowData[attack?.name]||attack.id.startsWith("item:");
+    $("legacy-note").hidden=!panel.hidden;if(panel.hidden)return;
+    const opts=plan.arrows[attack.name]??={};
+    auto.checked=!!opts.auto;
+    for(const id in labels)$(id).value=opts[id]??0;
+  }
+  function arrowEstimate(note){
+    const ice=attack.name==="Ice Shot",type=ice?"cold":"lightning";
+    const element=ice?tx("น้ำแข็ง","Cold"):tx("สายฟ้า","Lightning");
+    caption.textContent=auto.checked?tx("ใช้เลเวลเจม + โบนัสจากของ","Gem level + gear bonuses"):tx("กรอกเลเวลรวมอยู่ · ติ๊กเพื่อบวกโบนัสจากของ","Using total level · check to add gear bonuses");
+    labels.element.textContent=element+tx(" เพิ่ม (%)"," increased (%)");
+    labels.resist.textContent=tx("ต้าน","Enemy ")+element+tx(" (%)"," resistance (%)");
+    labels.quality.textContent=tx("คุณภาพ (%)","Quality (%)");
+    $("quality").parentElement.hidden=!ice;
+    const sources=[];
+    if(auto.checked)for(const {raw,item} of totals.gear?.values()||[]){
+      for(const line of raw.split(/\r?\n/)){
+        const m=line.trim().replace(/\s*\([^)]*\)\s*$/,"").match(/^\+(\d+)\s*(?:to (?:the )?level of all (?:(projectile|attack|bow|cold|lightning|elemental) )?skills|(?:ต่อ)?เลเวล(?:ของ)?สกิล\s*(กระสุน|โจมตี|ธนู|น้ำแข็ง|สายฟ้า|ธาตุ)?\s*ทั้งหมด)$/i);
+        if(!m)continue;
+        const tag=(m[2]||m[3]||"").toLowerCase();
+        if(["cold","น้ำแข็ง"].includes(tag)&&!ice||["lightning","สายฟ้า"].includes(tag)&&ice)continue;
+        sources.push([item.name,+m[1]]);
+      }
+    }
+    const bonus=sources.reduce((sum,x)=>sum+x[1],0),lv=attack.lv+bonus;
+    add(note,"span",auto.checked?"Lv. "+attack.lv+" + "+bonus+" → Lv. "+lv:"Lv. "+lv);
+    for(const [name,n] of sources)add(note,"span"," · "+name+" +"+n);
+    const percent=attack.info.damage[lv];
+    $("effect").value=percent??"";
+    const weapon=totals.bow;
+    if(!percent||!weapon||!/(?:\bbows?\b|ธนู)/i.test(totals[0]?.weapon)||/crossbow|หน้าไม้/i.test(totals[0]?.weapon)){
+      add(note,"strong",!percent?tx(" ไม่มีข้อมูลเลเวลนี้"," Level unavailable"):tx(" ต้องใส่ธนูมือหลัก"," Equip a bow in the main hand"));return;
+    }
+    if([...params.map(x=>x[0]),"element","resist",...(ice?["quality"]:[])].some(id=>$(id).value===""||!$(id).validity.valid))return;
+    const val=id=>+$(id).value;
+    const support=attack.supports.includes("Rapid Attacks II")?20:0;
+    const rate=weapon.aps*attack.info.speed/100*(1+(val("speed")+support)/100);
+    const scale=percent/100/weapon.aps*val("more");
+    const inc=1+val("inc")/100;
+    const converted=(weapon.physical*.8+weapon[type])*scale*Math.max(0,inc+val("element")/100);
+    const other=(weapon.total-weapon.physical*.8-weapon[type])*scale*inc;
+    const hit=val("hit")/100*(1+val("crit")/100*(val("multi")/100-1));
+    const raw=(converted+other)*rate*hit;
+    const result=(converted*(1-val("resist")/100)+other)*rate*hit;
+    const row=(title,v)=>{const line=add($("breakdown"),"div");add(line,"span",title);add(line,"b",number(v));};
+    add(note,"span"," · "+percent+"% Weapon Damage · "+attack.info.speed+"% Attack Speed");
+    if(auto.checked)add(note,"span",tx(" · นับเฉพาะม็อดเพิ่มเลเวลที่อ่านได้ ตรวจรายชื่อของด้านบน"," · Only recognized level modifiers are included. Check the gear list above."));
+    if(support)add(note,"span"," · Rapid Attacks II (+20% IAS)");
+    if(ice)add(note,"span"," · Chill magnitude +"+number(val("quality")*1.5)+"%");
+    row(tx("เลเวลจริง","Effective level"),lv);
+    row(tx("กายภาพ → ","Physical → ")+element+" (80%)",weapon.physical*.8/weapon.aps*percent/100);
+    row(element+tx(" ต่อฮิตก่อนต้าน"," per hit before resistance"),converted);
+    row(tx("ชนิดอื่นต่อฮิต","Other damage per hit"),other);
+    row(tx("ครั้งต่อวินาที","Attacks per second"),rate);
+    const mana=arrowData[attack.name][lv];
+    if(mana!=null)row(tx("มานาพื้นฐานต่อวินาที","Base mana per second"),mana*rate);
+    row(tx("DPS ก่อนต้าน","DPS before resistance"),raw);
+    row(tx("DPS หลังต้าน","DPS after resistance"),result);
+    $("total").textContent=number(result)+" DPS";
+    add(note,"span",tx(" · เฉพาะลูกศรหลัก คิดต้านธาตุที่เลือกเท่านั้น ไม่รวมเกราะ ฮิตรอง และผลซัพพอร์ตอื่น"," · Primary arrow only. Only the selected resistance applies. Excludes armour, secondary hits and other supports."));
+    if(weapon.elemental)add(note,"strong",tx(" ดาเมจธาตุไม่ระบุชนิดถูกนับในชนิดอื่น"," Unspecified elemental damage counted as other"));
+  }
+  socketDeck.setupLevels(plan,row=>{attack=row;prepareArrow();save();calculate();});
   function calculate(){
     const out=$("breakdown");out.replaceChildren();
     const base=totals[0]?.total||0;
@@ -4190,6 +4284,7 @@ function initPlanner(){
     $("effect").disabled=!!attack;
     $("effect").value=attack?(percent??""):(plan.params.effect??100);
     note.replaceChildren();
+    if(!panel.hidden){$("total").textContent="—";arrowEstimate(note);return;}
     if(attack&&!percent){
       note.textContent="เลเวลนี้ไม่มีสูตรดาเมจโจมตีจากอาวุธ เลือกสกิลอื่นหรือกรอกตัวคูณเอง";
       $("total").textContent="—";return;
@@ -4597,6 +4692,7 @@ function initCharacter(){
     stats.replaceChildren();
     byId("ch-delta").textContent=draft?"ค่าปัจจุบัน · ผลต่าง":"ค่าปัจจุบัน";
     const report=[];
+    report.gear=gear;report.bow=gear.has("main")?getDps(parseWeapon(gear.get("main").raw)):null;
     for(const [label,k,unit=""] of metrics){
       const value=x=>x?.item.stats.get(k)?.value||0;
       const total=[...gear].reduce((n,[id,x])=>n+(label==="Weapon DPS"&&id!=="main"?0:value(x)),0);
