@@ -1366,7 +1366,38 @@ html:lang(en) #ch-slots button span{font-size:11px}
 #bp-defense small{display:block;margin-top:8px;line-height:1.5;color:#bdb9ad;font-size:12px}
 #bp-rail #bp-def-link{font-size:13px}
 @media(max-width:480px){#bp-rail:not(.expanded) .rail-group:nth-child(2){display:block}}
-</style></head>
+</style><style>#planner[data-panel=tree] #bp-canvas{height:clamp(470px,70vh,920px);background:radial-gradient(ellipse at center,#202524,#0e1314 66%,#090c0d);border:1px solid #433d33}
+#planner[data-panel=tree] .bp-layout{grid-template-columns:minmax(0,1fr) minmax(280px,24%);gap:10px}
+#planner[data-panel=tree] #bp-tree,#planner #bp-path{padding:12px;min-width:0}
+#planner #bp-tree .ch-head{flex-wrap:wrap}
+#planner.pt-wide[data-panel=tree] .bp-layout{position:fixed;inset:0;z-index:5000;padding:10px;background:#101212;overflow:auto}
+#planner.pt-wide[data-panel=tree] #bp-canvas{height:calc(100dvh - 155px)}
+.pt-controls{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px;font-size:13px}
+#planner .pt-controls label{min-width:0;font-size:12px}
+#view-character .pt-controls .field{display:block;width:100%;min-width:0;padding:4px 6px;height:35px}
+.pt-controls a,.pt-controls small{grid-column:1/-1;font-size:13px}
+.pt-controls a{color:#ffd981}
+.pt-diff{border-block:1px solid #484036;padding:6px 0;margin-top:8px;font-size:14px}
+.pt-diff div{display:flex;justify-content:space-between}
+.pt-diff small{display:block;color:#bdaf98}
+#bp-node select{width:100%;margin:6px 0}
+#bp-path #bp-allocate{width:100%;color:#f6d495;border-color:#8b673b}
+#bp-tree #bp-hint{right:auto;max-width:min(380px,94%);border:1px solid #86603a;background:#0e1011f7;box-shadow:0 8px 24px #0008}
+#bp-tree #bp-hint::first-line{font-size:16px;color:#ffda84;font-weight:700}
+#bp-tree .bp-map{overflow:hidden}
+#bp-tree .bp-tree-tools{gap:4px}
+#bp-tree .bp-tree-tools button{font-size:13px}
+#planner #bp-chosen button{font-size:13px}
+#planner .tree-bonus{color:#91dfab;font-size:14px}
+@media(max-width:900px){#planner[data-panel=tree] #bp-canvas{height:50vh}#planner.pt-wide[data-panel=tree] #bp-canvas{height:55vh}#planner[data-panel=tree] #bp-find{flex-basis:100%}#bp-path #bp-results{max-height:145px}}</style><style>
+#planner #bp-path #bp-allocate{background:#e7ba80;color:#251a11;font-weight:650}
+#planner #bp-path #bp-allocate:hover{background:#fbd9a1}
+#bp-path #bp-results{max-height:132px}
+#bp-path #bp-results button{font-size:13px}
+#bp-path .pt-controls{margin-top:10px}
+#planner.pt-wide #bp-path{max-height:calc(100dvh - 20px);overflow:auto;scrollbar-width:thin}
+@media(max-width:900px){#planner.pt-wide #bp-path{max-height:none;overflow:visible}}
+</style><style>.pt-item-result{font-size:14px;padding:8px 12px;color:#b7e8c5;background:#17251f;border-left:2px solid #799e77;overflow-wrap:anywhere;margin:6px 0}</style></head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="sr-only">
 <symbol id="mark" viewBox="0 0 40 44"><path d="m20 1 4.5 8 9.4 2.7-3.1 9.3 3.1 9.3-9.4 2.7-4.5 10-4.5-10-9.4-2.7 3.1-9.3-3.1-9.3 9.4-2.7Z"/><path d="m20 9 3 9 8 3-8 3-3 10-3-10-8-3 8-3Z"/><circle cx="20" cy="21" r="2"/></symbol>
@@ -2242,6 +2273,7 @@ function renderWeapons() {
   const [a, b] = values;
   renderPreview(byId("name-a"), previews[0], previews[1]);
   renderPreview(byId("name-b"), previews[1], previews[0]);
+  slots.forEach((slot,i)=>document.dispatchEvent(new CustomEvent("pt-item",{detail:{id:"name-"+slot,item:previews[i],raw:weapons[slot].text}})));
   const delta = a && b ? b.total - a.total : null;
   const percent = delta !== null && a.total > 0 ? delta / a.total * 100 : null;
   const metric = byId("dps-delta");
@@ -3702,6 +3734,7 @@ function openOffhand() {
     const ready = Boolean(a && b);
     renderPreview(byId("offhand-name-a"), a, b);
     renderPreview(byId("offhand-name-b"), b, a);
+    fields.forEach((field,i)=>document.dispatchEvent(new CustomEvent("pt-item",{detail:{id:"offhand-name-"+ids[i],item:i?b:a,raw:field.value}})));
     const pairIsQuiver = a?.family === "quiver" && b?.family === "quiver";
     byId("offhand-bow-box").hidden = !(pairIsQuiver || (!ready && (a?.family === "quiver" || b?.family === "quiver")));
     if (!byId("offhand-bow-box").hidden) renderEstimate(pairIsQuiver ? a : null, pairIsQuiver ? b : null);
@@ -4307,7 +4340,7 @@ let allocated=[];
     const types=["physical","cold","lightning","fire","chaos"];
     const names={gear:tx("อุปกรณ์","Gear"),tree:tx("พาสซีฟ","Passives"),support:tx("หินเสริม","Supports")};
     for(const key in names)sourceControls[key].text.textContent=names[key];
-    function read(label,raw,main=false){
+    function read(label,raw,main=false,factor=1){
       for(const source of raw.split(/\r?\n/)){
         let line=source.trim().replace(/\s*\((?:implicit|explicit|rune|crafted|augmented|enchant|โดยนัย)\)$/i,"").replace(/(\d)\([\d.]+[-–][\d.]+\)/g,"$1");
         if(!line)continue;
@@ -4323,11 +4356,16 @@ let allocated=[];
         }
         const match=line.match(/^Adds ([\d.]+) to ([\d.]+) (Physical|Cold|Lightning|Fire|Chaos) Damage to (?:Bow )?Attacks$/i);
         const pct=line.match(/^(\d+(?:\.\d+)?)% (increased|reduced) (.+)$/i);
-        const stat=pct?.[3].toLowerCase();
+        let stat=pct?.[3].toLowerCase();
+        if(stat&&atk){
+          const matchWeapon=stat.match(/^(.*) with (swords|maces|crossbows|bows|spears|quarterstaves|daggers)$/);
+          const cls=totals[0]?.weapon?.toLowerCase()||"";
+          if(matchWeapon&&cls.split(/\s+/).includes(matchWeapon[2]))stat=matchWeapon[1];
+        }
         let key;
         if(match&&!main&&atk&&(!/Bow/i.test(line)||bow)){
           key=match[3].toLowerCase();
-          flat[key]=(flat[key]||0)+(+match[1]+ +match[2])/2;
+          flat[key]=(flat[key]||0)+(+match[1]+ +match[2])/2*factor;
         }else if(pct){
           if(main&&/^(attack speed|physical damage)$/.test(stat))continue;
           if(stat==="critical hit chance"||stat==="global critical hit chance")key="crit";
@@ -4337,16 +4375,28 @@ let allocated=[];
           if(stat==="damage"||atk&&stat==="attack damage"||spell&&stat==="spell damage"||projectile&&stat==="projectile damage"||atk&&projectile&&stat==="projectile attack damage"||tags.includes("Melee")&&stat==="melee damage"||bow&&["bow damage","damage with bows","damage with bow skills","attack damage with bows"].includes(stat))key="all";
           for(const t of [...types,"elemental"])if(stat===t+" damage"||atk&&[t+" attack damage",t+" damage with attacks",t+" damage with attack skills"].includes(stat)||bow&&[t+" damage with bows",t+" damage with bow skills"].includes(stat)||spell&&[t+" spell damage",t+" damage with spells"].includes(stat))key=t;
 
-    if(key)inc[key]=(inc[key]||0)+Number(pct[1])*(pct[2]==="reduced"?-1:1);
+    if(!key&&stat==="area damage"&&tags.includes("Area"))key="all";
+          if(!key&&stat==="attack and cast speed"&&(atk||spell))key="speed";
+          if(!key&&stat==="critical hit chance for spells"&&spell)key="crit";
+          if(!key&&stat==="critical hit chance for attacks"&&atk)key="crit";
+          if(key)inc[key]=(inc[key]||0)+factor*Number(pct[1])*(pct[2]==="reduced"?-1:1);
         }
         if(key)applied.push([label,source.trim()]);
         else if(!/^(?:adds .+ damage$|(?:physical|elemental|cold|fire|chaos|lightning) damage:|critical hit chance:|attacks per second:)/i.test(line)&&/damage|attack speed|critical|projectile|ความเสียหาย|ความเร็วโจมตี/i.test(line)&&!/\bLevel of all\b/i.test(line))skipped.push([label,line]);
       }
     }
-    if(enabled("gear"))for(const [slot,{item,raw}] of totals.gear||[])read(names.gear+" · "+item.name,raw,slot==="main");
+    if(enabled("gear"))for(const [slot,{item,raw}] of totals.gear||[]){
+      let bonus=0;
+      if(enabled("tree"))for(const n of allocated)for(const line of n.stats.split("\n")){
+        const m=line.match(/^(\d+)% increased bonuses gained from Equipped (Quiver|Rings and Amulets)$/i);
+        if(m&&(m[2]==="Quiver"?slot==="off"&&/quiver|ซองธนู/i.test(item.itemClass):["left","right","neck"].includes(slot)))bonus+=+m[1];
+      }
+      read(names.gear+" · "+item.name+(bonus?" (Passive +"+bonus+"%)":""),raw,slot==="main",1+bonus/100);
+    }
     if(enabled("tree"))for(const n of allocated)read(names.tree+" · "+n.name,n.stats||"");
     const mult={all:1,speed:1,elemental:1},gain={},levelMods=[];
-    let cannotCrit=false;
+    let cannotCrit=enabled("tree")&&allocated.some(n=>n.name==="Resolute Technique");
+    if(cannotCrit)applied.push([names.tree,"Resolute Technique · No critical hits"]);
     const test=seq=>{
       const stack=[];
       for(const token of seq){
@@ -4484,7 +4534,7 @@ let allocated=[];
     inputs.base.wrap.hidden=!!part;
     scopeHint.textContent=tx("คำนวณเฉพาะม็อดที่รองรับ เปิดที่มาของค่าเพื่อตรวจรายการที่ไม่รวม บัฟและเงื่อนไขพิเศษต้องกำหนดเอง","Only recognized modifiers apply. Review exclusions under Modifier sources. Configure buffs and special conditions manually.");
     const mods=modifiers(tags,opts);
-    const sources=mods.levelMods;
+    const sources=mods.levelMods;treeSkillLevels(tags,sources);
     if(auto.checked&&sourceControls.gear.check.checked)for(const {item,raw} of totals.gear?.values()||[]){
       for(const line of raw.split(/\r?\n/)){
         const m=line.trim().replace(/\s*\([^)]*\)$/,"").match(/^\+(\d+)\s*(?:to (?:the )?level of all (?:([a-z]+) )?skills|(?:ต่อ)?เลเวล(?:ของ)?สกิล\s*(กระสุน|โจมตี|ธนู|น้ำแข็ง|สายฟ้า|ธาตุ|เวท|ไฟ|ประชิด)?\s*ทั้งหมด)$/i);
@@ -4553,7 +4603,7 @@ let allocated=[];
     row(tx("โอกาสปะทะ (%)","Hit chance (%)"),chance);
     row(tx("โอกาสคริ (%)","Critical chance (%)"),crit);row(tx("ตัวคูณคริ","Critical multiplier"),1+bonusCrit);
     row(tx("ครั้งต่อวินาที","Uses per second"),rate);
-    if(mana!=null)row(tx("มานาพื้นฐานต่อวินาที","Base mana per second"),mana*rate);
+    if(mana!=null)row(allocated.some(n=>n.name==="Blood Magic")?tx("ใช้ชีวิตพื้นฐานต่อวินาที","Base life cost per second"):tx("มานาพื้นฐานต่อวินาที","Base mana per second"),mana*rate);
     row("Hit DPS",final-netDot);if(dot||netDot)row("DoT DPS",netDot);
     if(dot)stop(" DoT ใช้ฐานหลังลดดาเมจและตัวคูณ DoT ใส่ค่าสุทธิเพื่อแทนที่ ไม่มีการซ้อนสถานะ"," DoT uses mitigated base and DoT multipliers. Enter net DoT to replace it. No stacking.");
     add(note,"span",tx(" · ประมาณเฉพาะส่วนที่เลือก กำหนดรอบจริงเองสำหรับชาร์จ รีโหลด คูลดาวน์ ทริกเกอร์ และมินเนียน คิดการป้องกันเฉพาะ "," · Selected part estimate. Override rate for charges, reloads, cooldowns, triggers and minions. Mitigation applies only to ")+element);
@@ -4621,11 +4671,46 @@ let importedStats;
   }
   byId("ch-level").addEventListener("input",calculate);
   const monsters={accuracy:[32, 35, 39, 43, 48, 52, 57, 62, 67, 72, 78, 84, 90, 96, 103, 110, 117, 124, 132, 140, 149, 158, 167, 176, 186, 196, 207, 218, 230, 242, 254, 267, 281, 295, 309, 325, 340, 356, 373, 391, 409, 428, 447, 468, 489, 511, 533, 557, 581, 606, 632, 659, 688, 717, 747, 778, 810, 844, 878, 914, 951, 990, 1030, 1071, 1114, 1158, 1204, 1251, 1300, 1351, 1403, 1457, 1514, 1572, 1632, 1694, 1758, 1824, 1893, 1964, 2038, 2114, 2192, 2273, 2357, 2444, 2534, 2626, 2722, 2821, 2923, 3029, 3138, 3251, 3368, 3488, 3613, 3741, 3874, 4011],evasion:[24, 30, 36, 43, 49, 56, 63, 70, 77, 84, 91, 98, 105, 113, 120, 128, 136, 144, 152, 160, 168, 176, 185, 193, 202, 211, 220, 229, 238, 247, 257, 266, 276, 286, 296, 306, 316, 326, 337, 347, 358, 369, 380, 391, 403, 414, 426, 438, 449, 462, 474, 486, 499, 511, 524, 537, 551, 564, 578, 591, 605, 619, 634, 648, 663, 677, 692, 708, 723, 738, 754, 770, 786, 803, 819, 836, 853, 870, 887, 905, 923, 941, 959, 977, 996, 1015, 1034, 1053, 1073, 1093, 1113, 1133, 1154, 1174, 1195, 1217, 1238, 1260, 1282, 1304]};
+  function gearEffects(){
+    const bonuses=[],rates={arm:0,es:0,eva:0},multi={arm:1,es:1,eva:1};
+    for(const n of allocated)for(const line of n.stats.split("\n")){
+      const m=line.match(/^(\d+)% (increased|more) (Armour|Energy Shield|Evasion Rating|Armour, Evasion and Energy Shield) from Equipped (Shield|Helmet|Body Armour|Boots|Focus|Gloves)$/i);
+      if(!m)continue;
+      const slot=({shield:"off",focus:"off",helmet:"helm","body armour":"body",boots:"boots",gloves:"gloves"})[m[4].toLowerCase()];
+      const item=totals.gear?.get(slot)?.item;
+      if(!item||slot==="off"&&!item.itemClass.toLowerCase().includes(m[4].toLowerCase()))continue;
+      for(const [key,label] of [["arm","Armour"],["es","Energy Shield"],["eva","Evasion"]]){
+        if(!m[3].includes(label))continue;
+        const value=item.stats.get(label+" บนไอเทม")?.value;
+        if(!value)continue;
+        bonuses.push({key,slot,value,label,source:n.name,amount:+m[1],more:m[2]==="more"});
+      }
+    }
+    const grouped=new Map();
+    for(const entry of bonuses){
+      const key=entry.slot+entry.key;
+      if(!grouped.has(key))grouped.set(key,{...entry,inc:0,mult:1});
+      const item=grouped.get(key);
+      if(entry.more)item.mult*=1+entry.amount/100;else item.inc+=entry.amount;
+    }
+    for(const item of grouped.values()){
+      item.delta=Math.floor(item.value*(1+item.inc/100)*item.mult+1e-7)-item.value;
+      rates[item.key]+=item.delta;
+    }
+    return {...rates,items:[...grouped.values()]};
+  }
+  function treeSkillLevels(tags,sources){
+    if(!auto.checked||!sourceControls.tree.check.checked)return;
+    for(const n of allocated)for(const line of n.stats.split("\n")){
+      const m=line.match(/^\+(\d+) to Level of all (?:(\w+) )?Skills$/i);
+      if(m&&(!m[2]||tags.some(t=>t.toLowerCase()===m[2].toLowerCase())))sources.push([n.name,+m[1]]);
+    }
+  }
   function buildStats(stats,lv){
     const base={Witch:[7,7,15],Ranger:[7,15,7],Duelist:[11,11,7],Shadow:[7,11,11],Warrior:[15,7,7],Sorceress:[7,7,15],Huntress:[7,15,7],Mercenary:[11,11,7],Monk:[7,11,11],Druid:[11,7,11]}[cl.value]||[7,7,7];
     const n=k=>Number(dinputs[k].value)||0,manual=(k,x)=>dinputs[k].value===""?x:n(k);
     const values={strength:0,dexterity:base[1]+(stats.Dexterity||0),intelligence:base[2]+(stats.Intelligence||0),mana:stats.Mana||0,
-      spirit:n("quest"),block:0,evasion:7+(stats.Evasion||0),move:stats["Move Speed"]||0,regen:0,accuracy:6*(lv-1),presence:4};
+      spirit:n("quest"),block:0,evasion:7+(stats.Evasion||0)+gearEffects().eva,move:stats["Move Speed"]||0,regen:0,accuracy:6*(lv-1),presence:4};
     const inc={},pct=(k,v)=>inc[k]=(inc[k]||0)+v;
     let cap=50;
     function read(raw,passive=false){
@@ -4662,19 +4747,20 @@ let importedStats;
     }
     for(const node of allocated)read(node.stats||"",true);
     const scale=(key,extra=0)=>Math.max(0,Math.floor((values[key]+extra)*(1+(inc[key]||0)/100)+1e-8));
-    const dex=scale("dexterity"),int=scale("intelligence"),mana=manual("mana",scale("mana",30+4*lv+2*int));
-    const regen=manual("regen",Math.max(0,(mana*.04+values.regen)*(1+(inc.regen||0)/100)*(1+(inc.recovery||0)/100)));
+    const dex=scale("dexterity"),int=scale("intelligence"),blood=allocated.some(n=>n.name==="Blood Magic"),mana=blood?0:manual("mana",scale("mana",30+4*lv+2*int));
+    const regen=blood?0:manual("regen",Math.max(0,(mana*.04+values.regen)*(1+(inc.regen||0)/100)*(1+(inc.recovery||0)/100)));
     const spirit=scale("spirit"),reserved=manual("reserved",socketDeck.reserved());
     const block=manual("block",Math.max(0,Math.min(cap,90,Math.round(values.block*(1+(inc.block||0)/100)))));
-    const eva=manual("eva",scale("evasion"));
+    const convertedEva=allocated.some(n=>n.name==="Iron Reflexes")?scale("evasion"):0;
+    const eva=manual("eva",scale("evasion")-convertedEva);
     const enemyLevel=Math.max(0,Math.min(monsters.accuracy.length-1,Math.round(lv)-1));
     const acc=manual("enemyAcc",monsters.accuracy[enemyLevel]);
     const evade=100-Math.max(5,Math.round((1-.95*eva/Math.max(1,eva+4*acc))*100));
     const avoid=Math.min(99.99,100-(100-evade)*(100-block)/100);
-    const accuracy=scale("accuracy",6*dex);
+    const accuracy=scale("accuracy",6*dex)*(allocated.some(n=>n.name==="Resolute Technique")?2:1);
     const hit=Math.max(5,Math.min(100,Math.round(125*accuracy/(accuracy+.3*monsters.evasion[enemyLevel]))));
     const presence=values.presence*(1+(inc.presence||0)/100)*Math.sqrt(Math.max(0,1+(inc.area||0)/100));
-    return {dex,int,mana,regen,spirit,reserved,block,eva,evade,avoid,accuracy,hit,presence,move:values.move,strInc:inc.strength||0,acc};
+    return {convertedEva,dex,int,mana,regen,spirit,reserved,block,eva,evade,avoid,accuracy,hit,presence,move:values.move,strInc:inc.strength||0,acc};
   }
   function guard(stats){
     const v=k=>Number(dinputs[k].value),override=(k,n)=>dinputs[k].value===""?n:v(k);
@@ -4710,8 +4796,9 @@ let importedStats;
     for(const k of ["avoid","reserved","mana","regen","eva","block"])dinputs[k].placeholder=String(+core[k].toFixed(2));
     dinputs.enemyAcc.placeholder=String(core.acc);
     const hp=Math.max(1,Math.round((16+12*lv+2*strength+flat+v("life"))*(1+lifeInc/100)));
-    const ar=Math.max(0,Math.round(((stats.Armour||0)+extraArm)*(1+armInc/100)));
-    const shield=Math.max(0,Math.round(((stats["Energy Shield"]||0)+extraES)*(1+esInc/100)));
+    const slotDef=gearEffects();
+    const ar=Math.max(0,Math.round(((stats.Armour||0)+extraArm+slotDef.arm)*(1+armInc/100)+core.convertedEva));
+    const shield=Math.max(0,Math.round(((stats["Energy Shield"]||0)+extraES+slotDef.es)*(1+esInc/100)));
     const life=ci?1:override("hp",hp),arm=override("armour",ar),es=override("es",shield);
     const finals=res.map((n,i)=>Math.min(75,n-(i<3?v("penalty"):0)));
     for(const [k,n] of Object.entries({hp,armour:ar,es:shield,...Object.fromEntries(finals.map((n,i)=>[damageKinds[i+1],n]))}))dinputs[k].placeholder=String(n);
@@ -4761,6 +4848,10 @@ let importedStats;
     expand.textContent=rail.classList.contains("expanded")?tx("ย่อสถิติ","Collapse stats"):tx("ดูสถิติอุปกรณ์","Show equipment stats");
     expand.setAttribute("aria-expanded",String(rail.classList.contains("expanded")));
     const guardStats=guard(stats);
+    let gearNote=$("gear-effects");if(!gearNote){gearNote=add($("gear"),"div");gearNote.id="bp-gear-effects";gearNote.className="tree-bonus";}
+    gearNote.replaceChildren();
+    for(const v of gearEffects().items)add(gearNote,"div",totals.gear.get(v.slot).item.name+" · "+v.label+" "+v.value+" → "+(v.value+v.delta)+" (Passive)");
+    gearNote.hidden=!gearNote.children.length;
     const c=combat||{},fmt=v=>Number.isFinite(v)?number(v):"—";
     const gear=k=>totals.find(t=>t.label===k)?.sources.length?stats[k]:null;
     const names=tx("โบนัสจากอุปกรณ์","Equipment bonuses");
@@ -4883,14 +4974,152 @@ let importedStats;
   });
   const canvas=$("canvas"),ctx=canvas.getContext("2d"),nodes=new Map(),all=tree.nodes;
   let origin,active,zoom=.31,cx=0,cy=0,chosen,trail=[],valid=[],paths,selected,drag,history=[];
-  const profile=()=>JSON.stringify([cl.value,asc.value]);
+  const profile=()=>JSON.stringify(plan.treeSet===2?[cl.value,asc.value,2]:[cl.value,asc.value]);
+  plan.nodeChoices??={};
+  const comparisons=new Map();
+  let refreshing=false;
+  function assess(){
+    if(refreshing||!comparisons.size)return;
+    refreshing=true;
+    const saved=totals;
+    try{
+      for(const [label,{item,raw,output}] of comparisons){
+        output.hidden=true;
+        if(!item||!allocated.length||!saved.gear)continue;
+        const gear=new Map(saved.gear),cls=item.itemClass||"";
+        const slot=label.startsWith("name-")?"main":({"หมวก":"helm","เสื้อเกราะ":"body","ถุงมือ":"gloves","รองเท้า":"boots","แหวน":"left","สร้อย":"neck","เข็มขัด":"belt",shield:"off",quiver:"off"})[item.family]||(/focus|foci|โฟกัส/.test(cls.toLowerCase())?"off":"");
+        if(!slot)continue;
+        const bow=slot==="main"?getDps(parseWeapon(raw)):saved.bow;
+        if(slot==="main"&&!bow)continue;
+        const previous=gear.get(slot)?.item;
+        const diff=v=>{
+          const key=({Strength:"Strength (ม็อด)",Dexterity:"Dexterity (ม็อด)",Intelligence:"Intelligence (ม็อด)",Life:"Maximum Life (ม็อด)",Mana:"Maximum Mana (ม็อด)",Armour:"Armour บนไอเทม",Evasion:"Evasion บนไอเทม","Energy Shield":"Energy Shield บนไอเทม"})[v.label];
+          return key?(item.stats.get(key)?.value||0)-(previous?.stats.get(key)?.value||0):0;
+        };
+        gear.set(slot,{raw,item});
+        totals=saved.map((v,i)=>({...v,total:i===0?bow?.total||0:v.total+diff(v),weapon:slot==="main"?cls:v.weapon}));
+        totals.gear=gear;totals.bow=bow;
+        const entries=gearEffects().items.filter(x=>x.slot===slot).map(x=>x.label+" "+number(x.value)+" → "+number(x.value+x.delta));
+        const part=attack?.model?.parts?.[parts.value];
+        if(part&&sourceControls.tree.check.checked&&sourceControls.gear.check.checked){
+          const required=attack.info.kinds;
+          if(slot!=="main"||!required.length||required.some(k=>cls.toLowerCase().includes(k.toLowerCase()))){
+            calculate();
+            if(combat)entries.push(attack.name+" · "+$("total").textContent);
+          }
+        }
+        if(entries.length){
+          output.textContent=tx("ลองใส่ในบิลด์","Build preview")+" · "+entries.join(" · ");
+          output.hidden=false;
+        }
+      }
+    }finally{totals=saved;refreshing=false;calculate();}
+  }
+  let pending;
+  function scheduleAssessment(){cancelAnimationFrame(pending);pending=requestAnimationFrame(()=>{if(!location.hash.startsWith("#planner"))assess();});}
+  document.addEventListener("pt-item",e=>{
+    const {id,item,raw}=e.detail,preview=byId(id).closest(".gear-preview");
+    let output=comparisons.get(id)?.output;
+    if(!output){output=document.createElement("div");output.className="pt-item-result";output.translate=false;preview.after(output);}
+    output.hidden=true;comparisons.set(id,{item,raw,output});scheduleAssessment();
+  });
+  window.addEventListener("hashchange",scheduleAssessment);
+  document.addEventListener("toolkit-language",scheduleAssessment);
+  const toolbar=add($("path"),"div");toolbar.className="pt-controls";toolbar.translate=false;
+  $("node").before(toolbar);
+  const setPicker=add(toolbar,"select"),attribute=add(toolbar,"select"),budget=add(toolbar,"input");
+  for(const el of [setPicker,attribute,budget])el.className="field";
+  setPicker.id="pt-set";attribute.id="pt-attr";budget.id="pt-extra";
+  budget.type="number";budget.min=0;budget.max=200;budget.value=plan.extraPoints??0;
+  const meter=add(toolbar,"small"),summaryTree=add(toolbar,"a");summaryTree.href="#planner/calc";
+  const treeTools=$("find").parentNode,fit=add(treeTools,"button"),wide=add(treeTools,"button");
+  fit.className=wide.className="btn";fit.id="pt-fit";wide.id="pt-wide";
+  const setLabel=add(toolbar,"label"),attrLabel=add(toolbar,"label"),extraLabel=add(toolbar,"label");
+  toolbar.prepend(setLabel,attrLabel,extraLabel);
+  setLabel.append(setPicker);attrLabel.append(attribute);extraLabel.append(budget);
+  function treeText(){
+    const help=$("path").querySelector("p:last-child");
+    if(help){help.translate=false;help.textContent=tx("คลิกขวาเพื่อคืนแต้ม · สองแผนใช้ของชุดเดียวกัน · แต้มเกินยังจำลองได้ เงื่อนไขและม็อดพิเศษบางส่วนยังไม่รวม","Right-click to refund. Both plans use the same gear. Over-budget paths are allowed. Some conditional and special effects are not included.");}
+    for(const [el,label] of [[setLabel,tx("แผนพาสซีฟ","Tree plan")],[attrLabel,tx("จุด +5","Travel +5")],[extraLabel,tx("แต้มเพิ่ม","Extra points")]]){
+      if(el.firstChild.nodeType===3)el.firstChild.remove();
+      el.prepend(document.createTextNode(label));
+    }
+    setPicker.replaceChildren(new Option(tx("ชุด 1","Set 1"),"1"),new Option(tx("ชุด 2","Set 2"),"2"));
+    setPicker.value=plan.treeSet===2?"2":"1";
+    attribute.replaceChildren(...["STR","DEX","INT"].map((k,i)=>new Option(k,i+1)));
+    attribute.value=String(plan.travel||1);
+    fit.textContent=tx("ดูทั้งผัง","Fit");wide.textContent=app.classList.contains("pt-wide")?tx("ย่อ","Exit"):tx("ขยาย","Expand");
+    toolbar.title=tx("สองแผนใช้ของและสกิลชุดเดียวกัน คัดลอกแผนแรกเมื่อเปิดชุด 2 ครั้งแรก","Two plans share gear and skills. Set 2 starts as a copy of Set 1.");
+  }
+  function treeMeter(){
+    if(!chosen)return;
+    const spent=[...chosen].filter(id=>!nodes.get(id)?.sub).length;
+    const max=Math.max(0,Number(byId("ch-level").value||1)-1)+Number(budget.value);
+    meter.textContent=tx("ใช้ ","Spent ")+spent+" / "+max+tx(" แต้ม · คลาสเสริม "," points · Ascendancy ")+(chosen.size-spent);
+    meter.style.color=spent>max?"#ff9876":"#dabe8a";
+    summaryTree.textContent=(attack?$("attack").selectedOptions[0]?.textContent:"Weapon")+" · "+$("total").textContent;
+  }
+  function loadout(n){
+    const index=plan.nodeChoices[profile()]?.[n.id]||(n.travel?plan.travel:1)||1;
+    const variant=n.options?.[index];
+    return variant?{...n,name:variant[0],stats:variant[1],icon:n.travel?["","plusstrength","plusdexterity","plusintelligence"][index]:n.icon}:n;
+  }
+  const getBuild=()=>[...chosen].map(id=>nodes.get(id)).filter(Boolean).map(loadout);
+  function checkpoint(){history.push({ids:[...chosen],choices:{...plan.nodeChoices[profile()]}});}
+  function changeSet(){
+    const original=profile();
+    plan.treeSet=Number(setPicker.value);
+    if(!plan.paths[profile()]){
+      plan.paths[profile()]=[...chosen];plan.nodeChoices[profile()]={...plan.nodeChoices[original]};
+    }
+    setup();
+  }
+  setPicker.onchange=changeSet;
+  attribute.onchange=()=>{plan.travel=+attribute.value;save();inspect(selected);};
+  budget.oninput=()=>{if(budget.validity.valid){plan.extraPoints=+budget.value;save();treeMeter();}};
+  byId("ch-level").addEventListener("input",treeMeter);
+  fit.onclick=()=>{
+    const list=[...nodes.values()].filter(n=>!n.sub),xs=list.map(n=>n.x),ys=list.map(n=>n.y);
+    cx=(Math.max(...xs)+Math.min(...xs))/2;cy=(Math.max(...ys)+Math.min(...ys))/2;
+    zoom=.94*Math.min(canvas.clientWidth/(Math.max(...xs)-Math.min(...xs)),canvas.clientHeight/(Math.max(...ys)-Math.min(...ys)));paint();
+  };
+  function expandTree(){app.classList.toggle("pt-wide");treeText();requestAnimationFrame(paint);}
+  wide.onclick=expandTree;
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&app.classList.contains("pt-wide"))expandTree();});
+  function proposed(){
+    const next=new Set(chosen);
+    if(!next.delete(selected.id)){for(const id of [...trail].reverse())next.add(id);return next;}
+    const queue=[origin,active].filter(Boolean).map(n=>n.id),seen=new Set(queue);
+    for(const id of queue)for(const other of nodes.get(id).adj)if(next.has(other)&&!seen.has(other)){queue.push(other);seen.add(other);}
+    return new Set([...next].filter(id=>seen.has(id)));
+  }
+  function previewTree(box){
+    const original=chosen,previous=allocated;
+    function capture(){
+      const d=guard(Object.fromEntries(totals.map(t=>[t.label,t.total])));
+      return {"DPS":combat?combat.dps+(combat.dot||0):0,"Life":d.life,"Mana":d.mana,"ES":d.es,"Armour":d.arm,"Evasion":d.eva,"STR":d.strength,"DEX":d.dex,"INT":d.int,"Accuracy":d.accuracy,"Block %":d.block,"Spirit":d.spirit,"Mana/s":d.regen,"eHP":d.ehp,"Fire %":d.resist[0],"Cold %":d.resist[1],"Lightning %":d.resist[2],"Chaos %":d.resist[3]};
+    }
+    const before=capture(),target=proposed();
+    let after;
+    try{chosen=target;allocated=getBuild();calculate();after=capture();}
+    finally{chosen=original;allocated=previous;calculate();}
+    const wrap=add(box,"div");wrap.className="pt-diff";
+    add(wrap,"small",tx("ผลทั้งเส้นทาง","Path impact")+" · "+(target.size-original.size>0?"+":"")+(target.size-original.size));
+    let count=0;
+    for(const key in before){
+      const diff=after[key]-before[key];if(!Number.isFinite(diff)||Math.abs(diff)<.005)continue;
+      const row=add(wrap,"div");add(row,"span",key);add(row,"b",(diff>0?"+":"")+number(diff)).style.color=diff>0?"#91e5ac":"#ff9588";count++;
+    }
+    if(!count)add(wrap,"small",tx("ไม่มีผลต่างที่สูตรปัจจุบันคำนวณได้","No change in supported stats"));
+  }
+  treeText();
   function setup(){
     nodes.clear();history=[];
     for(const [id,x,y,name,stats,links,kind,sub,starts,variants,icon] of all){
       if(sub&&sub!==asc.value)continue;
       if(starts&&!starts.includes(cl.value||"Ranger"))continue;
       const override=variants?.[cl.value]||variants?.[asc.value];
-      nodes.set(id,{id,x,y,name:starts?cl.value||"Start":override?.[0]||name,stats:override?.[1]??stats,links,kind,sub,icon,adj:new Set()});
+      nodes.set(id,{id,x,y,name:starts?cl.value||"Start":override?.[0]||name,stats:override?.[1]??stats,links,kind,sub,icon,options:variants?.[1]?variants:null,travel:stats==="+5 to any Attribute",adj:new Set()});
     }
     for(const n of nodes.values())for(const id of n.links){
       const next=nodes.get(id);if(next){n.adj.add(id);next.adj.add(n.id);}
@@ -4898,7 +5127,9 @@ let importedStats;
     origin=[...nodes.values()].find(n=>n.kind===5);
     active=[...nodes.values()].find(n=>n.kind===4);
     $("asc-home").hidden=!active;
-    chosen=new Set((plan.paths[profile()]||[]).filter(id=>nodes.has(id)));
+    chosen=new Set((plan.paths[profile()]||[]).filter(id=>nodes.has(id)&&nodes.get(id).kind<4));
+    plan.nodeChoices[profile()]??={};
+    for(const id of chosen){const n=nodes.get(id);if(n.options)plan.nodeChoices[profile()][id]??=n.travel?(plan.travel||1):1;}
     selected=null;trail=[];$("find").value="";$("results").replaceChildren();
     center(origin);update();
   }
@@ -4906,7 +5137,14 @@ let importedStats;
     plan.className=cl.value;plan.asc=asc.value;
     legacy.value=asc.value||cl.value;legacy.dispatchEvent(new Event("input"));save();setup();
   }
-  cl.onchange=()=>{plan.asc="";legacy.value="";options();change();};asc.onchange=change;
+  cl.onchange=()=>{plan.asc="";legacy.value="";options();change();};asc.onchange=()=>{
+    const oldKey=JSON.stringify(plan.treeSet===2?[cl.value,plan.asc||"",2]:[cl.value,plan.asc||""]);
+    if(!plan.paths[profile()]){
+      plan.paths[profile()]=[...chosen].filter(id=>!nodes.get(id).sub);
+      plan.nodeChoices[profile()]={...plan.nodeChoices[oldKey]};
+    }
+    change();
+  };
   function center(n){cx=n?.x||0;cy=n?.y||0;paint();}
   function routesFromStart(){
     const queue=[origin,active].filter(Boolean).map(n=>n.id),prev=new Map(queue.map(id=>[id,null]));
@@ -4918,12 +5156,19 @@ let importedStats;
     selected=n;trail=[];const box=$("node");box.replaceChildren();$("allocate").hidden=true;
     if(n){
       if(focus)center(n);
-      add(box,"strong",n.name);add(box,"div",n.stats);
+      const current=loadout(n);
+      add(box,"strong",current.name);add(box,"div",current.stats);
+      if(n.options){
+        const menu=add(box,"select");menu.id="pt-option";menu.className="field";menu.setAttribute("aria-label",tx("เลือกผลพาสซีฟ","Passive choice"));
+        for(const [id,[name]] of Object.entries(n.options))if(/^\d+$/.test(id))menu.add(new Option(name,id));
+        menu.value=String(plan.nodeChoices[profile()][n.id]||(n.travel?plan.travel:1)||1);
+        menu.onchange=()=>{checkpoint();plan.nodeChoices[profile()][n.id]=+menu.value;update();inspect(n);};
+      }
       if(!origin||!cl.value)add(box,"p","เลือกคลาสก่อนวางเส้นทาง");
       else if(!paths.has(n.id))add(box,"p","ไม่พบเส้นทางจากจุดเริ่มต้น");
       else if(n.kind<4){
         for(let id=n.id;id!=null&&!chosen.has(id)&&nodes.get(id).kind<4;id=paths.get(id))trail.push(id);
-        $("allocate").hidden=false;
+        $("allocate").hidden=false;previewTree(box);
         $("allocate").textContent=chosen.has(n.id)?"คืนแต้มและตัดกิ่งที่ขาด":(document.documentElement.lang==="en"?"Allocate ":"จัดสรร ")+trail.length;
       }
     }else if(!cl.value)add(box,"p","เลือกคลาสก่อนวางเส้นทาง");
@@ -4934,25 +5179,22 @@ let importedStats;
     let ascPoints=0;$("chosen").replaceChildren();
     for(const id of chosen){
       const n=nodes.get(id);if(n.sub)ascPoints++;
-      const btn=add($("chosen"),"button",n.name);btn.onclick=()=>inspect(n,true);
+      const btn=add($("chosen"),"button",loadout(n).name);btn.onclick=()=>inspect(n,true);
     }
     $("points").textContent=(chosen.size-ascPoints)+" Passive · "+ascPoints+" Ascendancy";
     $("hint").hidden=true;
     $("undo").disabled=!history.length;$("clear").disabled=!chosen.size;
-    plan.paths[profile()]=[...chosen];save();allocated=[...chosen].map(id=>nodes.get(id)).filter(Boolean);calculate();inspect(null);
+    plan.paths[profile()]=[...chosen];save();allocated=getBuild();calculate();treeMeter();inspect(null);
   }
   $("allocate").onclick=()=>{
     if(!selected||!origin)return;
-    history.push([...chosen]);
-    if(chosen.delete(selected.id)){
-      const queue=[origin,active].filter(Boolean).map(n=>n.id),seen=new Set(queue);
-      for(const id of queue)for(const next of nodes.get(id).adj)if(chosen.has(next)&&!seen.has(next)){queue.push(next);seen.add(next);}
-      chosen=new Set([...chosen].filter(id=>seen.has(id)));
-    }else for(const id of trail.reverse())chosen.add(id);
+    checkpoint();
+    chosen=proposed();
+    for(const id of chosen){const n=nodes.get(id);if(n.options)plan.nodeChoices[profile()][id]??=n.travel?plan.travel||1:1;}
     update();
   };
-  $("undo").onclick=()=>{if(history.length){chosen=new Set(history.pop());update();}};
-  $("clear").onclick=()=>{if(toolkitConfirm("ล้างเส้นทางของคลาสนี้?")){history.push([...chosen]);chosen.clear();update();}};
+  $("undo").onclick=()=>{if(history.length){const entry=history.pop();chosen=new Set(entry.ids);plan.nodeChoices[profile()]=entry.choices;update();}};
+    $("clear").onclick=()=>{if(toolkitConfirm("ล้างเส้นทางของคลาสนี้?")){checkpoint();chosen.clear();update();}};
   $("find").oninput=()=>{
     const term=$("find").value.trim().toLowerCase(),results=$("results");results.replaceChildren();
     if(term)for(const n of [...nodes.values()].sort((a,b)=>Number(b.name.toLowerCase()===term)-Number(a.name.toLowerCase()===term)||Math.hypot(cx-a.x,cy-a.y)-Math.hypot(cx-b.x,cy-b.y))){
@@ -4963,18 +5205,10 @@ let importedStats;
     if(term&&!results.children.length)add(results,"p","ไม่พบพาสซีฟ");
     paint();
   };
-  const nodeImages=new Map();
-  let redraw;
-  function nodeArt(icon){
-    if(!icon||icon.startsWith("Art/"))return null;
-    if(!nodeImages.has(icon)){
-      const img=new Image();img.referrerPolicy="no-referrer";
-      img.onload=()=>{cancelAnimationFrame(redraw);redraw=requestAnimationFrame(paint);};
-      img.src="https://repoe-fork.github.io/poe2/Art/2DArt/SkillIcons/passives/"+icon.split("/").map(encodeURIComponent).join("/")+".webp";
-      nodeImages.set(icon,img);
-    }
-    return nodeImages.get(icon);
-  }
+  const arcs={"315-6655":[-1170,8768],"419-63400":[5253,-8020],"483-12601":[-2431,-2693],"483-35745":[-2431,-2693],"1276-57008":[6395,14921],"1286-17903":[-7297,2336],"1494-42014":[10248,306],"1499-33830":[8282,-5121],"1631-29049":[6662,246],"1631-14001":[6662,246],"1709-1403":[9726,-1770],"1801-60":[9074,494],"1835-21553":[7696,2413],"1841-9405":[9721,1153],"2211-7473":[9924,-2465],"2336-63402":[-5306,-3551],"2672-45569":[-8102,-5349],"2964-18374":[-8879,1255],"3209-65091":[9721,1153],"3436-54254":[-2846,5501],"3443-63545":[1798,-7167],"3472-56640":[295,-7476],"3543-31825":[10650,2504],"3544-19953":[-11961,237],"3640-37780":[10190,-1057],"3640-17724":[10190,-1057],"3660-57196":[985,10408],"3994-37951":[8680,5308],"4015-59466":[-6320,5916],"4623-48524":[-4289,-6799],"4624-49550":[-3385,4067],"4681-48828":[-4194,-7755],"5324-54437":[-1978,11119],"5544-43711":[-6371,361],"5728-7960":[-10375,-5445],"5766-51416":[6172,-3564],"5766-16705":[6172,-3564],"5988-38459":[3927,959],"6238-21877":[5151,-6444],"6287-364":[-344,11066],"6529-32416":[-2851,1645],"6660-39050":[5822,6311],"6715-116":[1424,-4184],"7183-48589":[-3668,5725],"7201-516":[4998,7878],"7207-52533":[8277,-1464],"7390-17150":[-1367,11595],"7554-23039":[-5724,-6744],"7922-7183":[-3668,5725],"7922-45962":[-3668,5725],"7947-26061":[1697,-10671],"7960-23940":[-10375,-5445],"8145-23331":[-7423,-7035],"8509-59061":[-8102,-5349],"8611-59":[-3259,-15341],"8810-33751":[3984,7914],"8908-13711":[5825,-6982],"9050-24958":[6172,-3564],"9089-3994":[8680,5308],"9089-41020":[8680,5308],"9512-33613":[-1082,7689],"9532-59368":[9328,4513],"9554-8723":[-7842,-9697],"10267-8456":[8288,1490],"10286-38066":[-8142,461],"10320-14548":[2165,-6650],"10364-55342":[1821,-1203],"10499-42583":[1880,4144],"10499-51788":[1880,4144],"10677-56638":[2858,-3100],"10681-27581":[-10375,-5445],"10835-53367":[-4009,9603],"11292-2575":[-8825,724],"11292-56757":[-8825,724],"11495-36643":[13933,-8243],"11495-37604":[13933,-8243],"11572-32923":[-4651,-9191],"11656-9106":[-10089,1201],"11786-7716":[-7025,8383],"11984-42762":[-11961,237],"12085-61197":[5582,10099],"12085-49379":[5582,10099],"12249-12761":[4468,-2125],"12329-17523":[10083,4866],"12601-35745":[-2431,-2693],"12992-16485":[-7423,-7035],"13171-9417":[-5795,1929],"13228-43486":[-7915,-3108],"13293-30457":[-9598,-543],"13425-315":[-1170,8768],"13918-6949":[-9643,-3339],"13950-11666":[-12136,-1230],"14096-44293":[-2038,-4453],"14231-40453":[6325,-9382],"14391-11645":[-9643,-3339],"14418-16602":[7335,8278],"14439-5728":[-10375,-5445],"14459-5544":[-6371,361],"14715-63084":[10126,-5463],"14769-40471":[9815,384],"14777-59466":[-6320,5916],"15644-41538":[3917,3196],"15672-45400":[-10415,-6535],"15876-7947":[1697,-10671],"15899-21627":[-508,10084],"15913-32599":[-7586,-2161],"15913-61362":[-7586,-2161],"16111-46268":[-1978,11119],"16121-56334":[9619,-3583],"16329-39607":[8510,-4138],"16332-11160":[-7842,-9697],"16452-61197":[5582,10099],"16602-29285":[7335,8278],"16620-21161":[-7378,6117],"16705-25851":[6172,-3564],"16871-9532":[9328,4513],"17088-51416":[6172,-3564],"17146-3843":[8028,3122],"17150-53647":[-1367,11595],"17367-53941":[4468,-2125],"17394-45530":[1798,-7167],"17589-64462":[9220,-852],"17717-58713":[950,8840],"17724-17101":[10190,-1057],"17762-2964":[-8879,1255],"17903-40117":[-7297,2336],"18073-49952":[-7692,5011],"18157-29447":[-7025,8383],"18255-44322":[8983,-334],"18255-13864":[8983,-334],"18270-45874":[-6348,-6484],"18314-60239":[9200,-2774],"18744-60324":[4415,-8288],"18793-33639":[-910,-7516],"18801-11752":[-1627,7852],"18970-17366":[1959,-978],"19027-21156":[9815,384],"19094-14391":[-9643,-3339],"19156-12249":[4468,-2125],"19330-17294":[-3858,6114],"19330-27501":[-3858,6114],"19442-25170":[3313,4004],"19966-829":[-11652,-5971],"20008-63679":[1571,6186],"20049-32818":[2563,5204],"20380-30643":[6401,-2194],"20380-49652":[6401,-2194],"20397-4577":[-1653,9761],"20772-2877":[-3259,-15341],"20787-5390":[10650,2504],"20842-4661":[-4009,9603],"20909-44891":[10295,-3720],"21089-31848":[-7297,2336],"21227-36290":[7366,-6708],"21279-35534":[8365,1770],"21291-32836":[-10081,1795],"21549-12940":[-5663,-10097],"21572-6660":[5822,6311],"21809-19162":[-8735,-7310],"22057-30143":[5564,8967],"22188-38763":[3041,8010],"22200-52028":[-6210,9383],"22517-59644":[7089,513],"22517-32896":[7089,513],"22851-50268":[5253,-8020],"23039-64770":[-5724,-6744],"23162-21409":[6482,8931],"23162-46671":[6482,8931],"23305-21279":[8365,1770],"23352-8611":[-3259,-15341],"23415-8143":[14930,-4804],"23708-3896":[-5141,745],"23710-51142":[-3259,-15341],"23710-33141":[-3259,-15341],"23715-40904":[-1082,7689],"23715-9512":[-1082,7689],"23797-31370":[-7859,6649],"23825-24325":[-4651,-9191],"23888-7390":[-1367,11595],"23940-14342":[-10375,-5445],"24060-3091":[-910,-7516],"24135-34419":[-9212,-12690],"24475-59759":[15602,-1597],"24813-20397":[-1653,9761],"24880-38501":[-3324,6249],"24958-52464":[6172,-3564],"25026-3567":[2923,-9974],"25058-48828":[-4194,-7755],"25058-4681":[-4194,-7755],"25101-22439":[-613,-8638],"25101-44498":[-613,-8638],"25304-61056":[6325,-9382],"25648-45736":[-8850,-2069],"26061-4579":[1697,-10671],"26085-20772":[-3259,-15341],"26308-27017":[4789,8798],"26319-30990":[1880,4902],"26556-58692":[9200,-2774],"26556-59657":[9200,-2774],"26682-3472":[295,-7476],"26682-56640":[295,-7476],"27096-33423":[-10415,-6535],"27216-30546":[-8221,-7830],"27572-12940":[-5663,-10097],"27611-30546":[-8221,-7830],"27671-32681":[3616,-3597],"27980-270":[-8665,-6794],"27980-28981":[-8665,-6794],"28086-57088":[6291,701],"28516-7542":[-7586,-2161],"28637-39167":[6401,-2194],"29270-7251":[-3299,5016],"29285-9745":[7335,8278],"29399-23888":[-1367,11595],"29399-51446":[-1367,11595],"29447-11786":[-7025,8383],"29474-55114":[6401,-2194],"29762-40328":[-8509,-1418],"29788-46060":[-3299,5016],"29959-6891":[10143,-4336],"29959-60362":[10143,-4336],"30071-27667":[-6375,-14328],"30117-26383":[-6375,-14328],"30219-45177":[-2712,3758],"30252-20049":[2563,5204],"30252-48135":[2563,5204],"30371-27687":[-8945,1954],"30457-54416":[-9598,-543],"30463-58971":[7059,5648],"30643-53287":[6401,-2194],"30726-1276":[6395,14921],"30726-27144":[6395,14921],"30780-17112":[-10266,5667],"30959-31778":[-7423,-7035],"30973-49320":[10089,-5579],"31366-57518":[8028,3122],"31366-3843":[8028,3122],"31370-32448":[-7859,6649],"31471-51844":[9726,-1770],"31471-37890":[9726,-1770],"31848-40117":[-7297,2336],"31964-50522":[-10180,-1737],"32416-27726":[-2851,1645],"32436-5332":[624,11228],"32549-29098":[-9224,-4865],"32562-28722":[-2854,5506],"32599-28516":[-7586,-2161],"32681-38668":[3616,-3597],"32818-48135":[2563,5204],"32836-675":[-10081,1795],"32891-22329":[6655,7622],"32964-34617":[-5724,-6744],"32984-39105":[5564,-6037],"33141-33570":[-3259,-15341],"33387-32984":[5564,-6037],"33445-30143":[5564,8967],"33570-36696":[-3259,-15341],"33601-35708":[-3557,-338],"33613-39972":[-1082,7689],"33711-6238":[5151,-6444],"33751-12451":[3984,7914],"33829-18737":[-7188,-2427],"34006-15408":[372,-2574],"34074-23259":[3386,9913],"34081-19370":[13933,-8243],"34566-27144":[6395,14921],"34747-151":[-3683,6981],"34747-6274":[-3683,6981],"34817-60251":[15602,-1597],"34853-45370":[6745,4498],"35015-33216":[-1170,8768],"35095-41886":[9734,-5927],"35284-31898":[9924,-2465],"35404-43250":[-9736,-2056],"35408-24767":[-6070,-8693],"35534-44280":[8365,1770],"35739-42410":[-1653,9761],"35876-53194":[-5983,2898],"36027-18073":[-7692,5011],"36290-23046":[7366,-6708],"36478-43014":[-4433,-2172],"36478-48714":[-4433,-2172],"36504-65":[-11111,-640],"36596-45013":[1571,6186],"36696-28431":[-3259,-15341],"36737-7542":[-7586,-2161],"37164-419":[5253,-8020],"37226-9187":[-6320,5916],"37226-47429":[-6320,5916],"37242-16871":[9328,4513],"37408-31855":[3945,435],"37665-35739":[-1653,9761],"37767-63731":[2812,11715],"37890-1403":[9726,-1770],"37973-23209":[6167,9251],"38053-9528":[-8509,-1418],"38212-57683":[8282,-5121],"38398-2211":[9924,-2465],"38501-62640":[-3324,6249],"38676-27910":[3855,-2511],"38678-30463":[7059,5648],"38694-22188":[3041,8010],"38728-14539":[9721,1153],"38835-4091":[-7139,-5047],"38923-61429":[-8469,-2457],"38923-511":[-8469,-2457],"39102-13228":[-7915,-3108],"39130-14294":[-4289,-6799],"39167-49652":[6401,-2194],"39607-2559":[8510,-4138],"39608-43238":[10083,4866],"39658-15030":[4386,1961],"39732-30219":[-2712,3758],"39972-43592":[-1082,7689],"40097-64321":[-2846,5501],"40244-43263":[5553,8231],"40336-6655":[-1170,8768],"40377-46318":[-5724,-6744],"40377-7554":[-5724,-6744],"40471-19027":[9815,384],"40597-53607":[1811,10440],"41020-37951":[8680,5308],"41105-54288":[-7139,-5047],"41147-23797":[-7859,6649],"41654-41033":[4189,-7809],"41886-9663":[9734,-5927],"41965-1755":[-374,-2574],"42014-57858":[10248,306],"42339-60974":[4415,-8288],"42583-6714":[1880,4144],"42750-17088":[6172,-3564],"42750-9050":[6172,-3564],"42857-20024":[1821,-1203],"42959-32896":[7089,513],"42974-8302":[10806,-2154],"42999-4925":[1903,-11091],"43147-1835":[7696,2413],"43263-64492":[5553,8231],"43486-39102":[-7915,-3108],"43588-61835":[-9224,-4865],"43592-24387":[-1082,7689],"43736-29695":[372,-2574],"44255-28573":[2165,-6650],"44280-23305":[8365,1770],"44309-44485":[-11652,-5971],"44357-63713":[14930,-4804],"44419-7251":[-3299,5016],"44419-29788":[-3299,5016],"44452-21809":[-8735,-7310],"44485-7553":[-11652,-5971],"44498-22439":[-613,-8638],"44891-52537":[10295,-3720],"44902-511":[-8469,-2457],"45304-6078":[8670,-1874],"45333-59781":[-1412,-10846],"45916-27501":[-3858,6114],"45916-17294":[-3858,6114],"45962-48589":[-3668,5725],"46060-29270":[-3299,5016],"46171-61421":[9619,-3583],"46268-5324":[-1978,11119],"46318-32964":[-5724,-6744],"46442-53065":[8277,-1464],"46442-52533":[8277,-1464],"46782-53698":[5246,-747],"47359-14231":[6325,-9382],"47709-63814":[-1170,8768],"47709-40336":[-1170,8768],"47796-24880":[-3324,6249],"47821-41033":[4189,-7809],"47939-47957":[6597,9371],"47994-1709":[9726,-1770],"48121-9417":[-5795,1929],"48160-37778":[-8606,-3420],"48535-23209":[6167,9251],"49285-364":[-344,11066],"49379-16452":[5582,10099],"49388-38215":[7521,-907],"49388-4806":[7521,-907],"49485-12174":[8554,2713],"49485-49107":[8554,2713],"49545-64851":[4386,1961],"49778-47939":[6597,9371],"49830-19094":[-9643,-3339],"50420-51241":[8927,4861],"50522-27049":[-10180,-1737],"50535-10612":[-692,-10846],"51142-26085":[-3259,-15341],"51234-15991":[743,-10818],"51241-55118":[8927,4861],"51446-53647":[-1367,11595],"51741-57230":[6172,-3564],"51788-5066":[1880,4144],"51795-32271":[-5766,-4054],"51844-47994":[9726,-1770],"52354-41171":[2812,11715],"52373-37276":[-5526,8800],"52501-60700":[7536,370],"52556-16347":[-5526,8800],"52568-3665":[7242,3569],"52836-11980":[3610,5773],"52971-21227":[7366,-6708],"52980-44343":[1959,-978],"53065-7207":[8277,-1464],"53123-5862":[-9736,-2056],"53287-29474":[6401,-2194],"53698-20916":[5246,-747],"53935-10677":[2858,-3100],"53958-51006":[7271,-1656],"54036-15809":[-1750,-8383],"54254-40097":[-2846,5501],"54288-35966":[-7139,-5047],"54416-60274":[-9598,-543],"54437-16111":[-1978,11119],"54557-9421":[6291,701],"54701-21089":[-7297,2336],"54701-1286":[-7297,2336],"54982-34818":[-9736,-2056],"55033-17059":[-9153,-1318],"55063-51535":[-9967,2270],"55114-28637":[6401,-2194],"55231-37361":[-2011,4100],"55231-9857":[-2011,4100],"55260-19751":[-11111,-640],"55598-15644":[3917,3196],"55700-44983":[-1721,10583],"55807-6686":[-374,-2574],"55835-52537":[10295,-3720],"55835-20909":[10295,-3720],"55901-33711":[5151,-6444],"55901-64340":[5151,-6444],"56016-65149":[2796,10440],"56016-35594":[2796,10440],"56334-46171":[9619,-3583],"57079-19966":[-11652,-5971],"57088-54557":[6291,701],"57227-23259":[3386,9913],"57230-25851":[6172,-3564],"57471-42578":[-8945,1954],"57518-17146":[8028,3122],"58125-10681":[-10375,-5445],"58713-12293":[950,8840],"58718-35015":[-1170,8768],"58848-22962":[7459,6790],"58915-40462":[6901,-4770],"58915-44360":[6901,-4770],"58971-38678":[7059,5648],"59281-14394":[1399,5138],"59281-50124":[1399,5138],"59368-61215":[9328,4513],"59644-42959":[7089,513],"59651-41654":[4189,-7809],"59651-47821":[4189,-7809],"59908-36197":[-10415,-6535],"59909-30539":[3887,-7184],"60203-5332":[624,11228],"60239-49356":[9200,-2774],"60274-13293":[-9598,-543],"60324-1506":[4415,-8288],"60738-37408":[3945,435],"60829-36630":[3403,3590],"60974-1506":[4415,-8288],"61215-37242":[9328,4513],"61347-64488":[4998,7878],"61362-36737":[-7586,-2161],"61367-64239":[-6847,-239],"61421-16121":[9619,-3583],"61429-44902":[-8469,-2457],"61722-58646":[-12504,-9365],"61796-8260":[-8142,461],"61811-44452":[-8735,-7310],"61905-12778":[4695,-10695],"61905-8938":[4695,-10695],"61923-16256":[2923,-9974],"62194-19129":[-508,10084],"62216-26070":[-5983,2898],"62341-52836":[3610,5773],"62640-47796":[-3324,6249],"62841-17367":[4468,-2125],"62841-53941":[4468,-2125],"62986-60173":[5553,8231],"63064-30634":[3116,-1389],"63084-34814":[10126,-5463],"63170-6999":[-10415,-6535],"63243-48160":[-8606,-3420],"63360-62258":[-1627,7852],"63400-22851":[5253,-8020],"63610-38459":[3927,959],"63814-33216":[-1170,8768],"63894-61267":[-9212,-12690],"64299-17655":[-3281,-1895],"64312-23861":[-4648,5516],"64312-54886":[-4648,5516],"64324-41442":[-7378,6117],"64325-45304":[8670,-1874],"64340-21877":[5151,-6444],"64379-25239":[-9212,-12690],"64488-7201":[4998,7878],"64492-46688":[5553,8231],"64927-52464":[6172,-3564],"64927-51741":[6172,-3564],"65192-63170":[-10415,-6535],"65322-58718":[-1170,8768],"65322-13425":[-1170,8768]};
+  const atlas=new Image(),sprites={"2handeddamage":[245,272,49,49],"AcolyteofChayula/AcolyteOfChayulaBreachFlameDoubles":[245,1252,49,49],"AcolyteofChayula/AcolyteOfChayulaBreachWalk":[294,272,49,49],"AcolyteofChayula/AcolyteOfChayulaDarknessProtectsLonger":[343,272,49,49],"AcolyteofChayula/AcolyteOfChayulaExtraChaosDamage":[392,272,49,49],"AcolyteofChayula/AcolyteOfChayulaExtraChaosDamageBlue":[294,1252,49,49],"AcolyteofChayula/AcolyteOfChayulaExtraChaosDamagePerDarkness":[441,272,49,49],"AcolyteofChayula/AcolyteOfChayulaExtraChaosDamageRed":[343,1252,49,49],"AcolyteofChayula/AcolyteOfChayulaExtraChaosResistance":[490,272,49,49],"AcolyteofChayula/AcolyteOfChayulaFlameSelector":[539,272,49,49],"AcolyteofChayula/AcolyteOfChayulaManaLeechEnergyShield":[588,272,49,49],"AcolyteofChayula/AcolyteOfChayulaManaLeechInstant":[637,272,49,49],"AcolyteofChayula/AcolyteOfChayulaNode":[170,0,34,34],"AcolyteofChayula/AcolyteOfChayulaReplaceSpiritWithDarkness":[0,1399,68,69],"AcolyteofChayula/AcolyteOfChayulaSpecialNode":[686,272,49,49],"AcolyteofChayula/AcolyteOfChayulaUnravelling":[392,1252,49,49],"AcolyteofChayula/AcolyteOfChayulaUnravellingCold":[441,1252,49,49],"AcolyteofChayula/AcolyteOfChayulaUnravellingFire":[490,1252,49,49],"AcolyteofChayula/AcolyteOfChayulaUnravellingLightning":[539,1252,49,49],"AcolyteofChayula/AcolyteOfChayulaUnravellingUnallocated":[735,272,49,49],"Amazon/AmazonConsumeFrenzyChargeGainElementalInstillation":[784,272,49,49],"Amazon/AmazonDoubleEvasionfromGlovesBootsHelmsHalvedBodyArmour":[833,272,49,49],"Amazon/AmazonElementalDamageReductionperElementalInstillation":[882,272,49,49],"Amazon/AmazonExcessChancetoHitConvertedtoCritHitChance":[931,272,49,49],"Amazon/AmazonGainPhysicalDamageWeaponsAccuracy":[980,272,49,49],"Amazon/AmazonIncreasedLifeRecoveryRatePerMissingLife":[1029,272,49,49],"Amazon/AmazonLifeFlasksRecoverManaViceVersa":[1078,272,49,49],"Amazon/AmazonNode":[204,0,34,34],"Amazon/AmazonRareUniqueBloodlusted":[1127,272,49,49],"Amazon/AmazonSpeedBloodlustedEnemy":[0,321,49,49],"Annihilation":[49,321,49,49],"ArcaneArcheryKeystone":[68,1399,68,69],"ArchonGeneric":[98,321,49,49],"ArchonGenericNotable":[147,321,49,49],"ArchonofUndeathNode":[272,0,34,34],"ArchonofUndeathNoteble":[196,321,49,49],"AreaDmgNode":[245,321,49,49],"AreaDmgNotable":[294,321,49,49],"ArmourAndEnergyShieldNode":[343,321,49,49],"ArmourAndEvasionNode":[392,321,49,49],"ArmourBreak1BuffIcon":[441,321,49,49],"ArmourBreak2BuffIcon":[490,321,49,49],"ArmourElementalDamageDeflect":[539,321,49,49],"ArmourElementalDamageEnergyShieldRecharge":[588,321,49,49],"Ascendants/SkillPoint":[637,321,49,49],"AspectOfTheLynx":[686,321,49,49],"Assassin/AssassinAssassinationContracts":[735,321,49,49],"Assassin/AssassinBloodstalker":[784,321,49,49],"Assassin/AssassinDarkHunter":[833,321,49,49],"Assassin/AssassinIntoTheShadows":[882,321,49,49],"Assassin/AssassinIntoTheShadowsSubNode1":[714,204,34,34],"Assassin/AssassinIntoTheShadowsSubNode2":[748,204,34,34],"Assassin/AssassinMarkedForDeath":[931,321,49,49],"Assassin/AssassinNode":[544,0,34,34],"Assassin/AssassinSoulCollector":[980,321,49,49],"Assassin/AssassinTheReaper":[1029,321,49,49],"Assassin/AssassinTheViper":[1078,321,49,49],"AuraNotable":[1127,321,49,49],"AzmeriPrimalMonkey":[612,0,34,34],"AzmeriPrimalMonkeyNotable":[0,370,49,49],"AzmeriPrimalOwl":[646,0,34,34],"AzmeriPrimalOwlNotable":[49,370,49,49],"AzmeriPrimalSnake":[680,0,34,34],"AzmeriPrimalSnakeNotable":[98,370,49,49],"AzmeriSacredFox":[714,0,34,34],"AzmeriSacredFoxNotable":[147,370,49,49],"AzmeriSacredRabbit":[748,0,34,34],"AzmeriSacredRabbitNotable":[196,370,49,49],"AzmeriVividCat":[782,0,34,34],"AzmeriVividCatNotable":[245,370,49,49],"AzmeriVividStag":[816,0,34,34],"AzmeriVividStagNotable":[294,370,49,49],"AzmeriVividWolf":[850,0,34,34],"AzmeriVividWolfNotable":[343,370,49,49],"AzmeriWildBear":[884,0,34,34],"AzmeriWildBearNotable":[392,370,49,49],"AzmeriWildBoar":[918,0,34,34],"AzmeriWildBoarNotable":[441,370,49,49],"AzmeriWildOx":[952,0,34,34],"AzmeriWildOxNotable":[490,370,49,49],"BannerAreaNotable":[539,370,49,49],"BannerResourceAreaNode":[986,0,34,34],"BattleRouse":[588,1252,49,49],"Blood2":[588,370,49,49],"Bloodmage/BloodMageCritDamagePerLife":[637,370,49,49],"Bloodmage/BloodMageCurseInfiniteDuration":[686,370,49,49],"Bloodmage/BloodMageDamageLeechedLife":[735,370,49,49],"Bloodmage/BloodMageExsanguinate":[784,370,49,49],"Bloodmage/BloodMageGainLifeEnergyShield":[833,370,49,49],"Bloodmage/BloodMageHigherSpellBaseCritStrike":[882,370,49,49],"Bloodmage/BloodMageLeaveBloodOrbs":[931,370,49,49],"Bloodmage/BloodMageLifeLoss":[980,370,49,49],"Bloodmage/BloodMageNode":[1054,0,34,34],"Bloodmage/BloodMageSaguineTides":[1029,370,49,49],"BowDamage":[1078,370,49,49],"BucklerNode1":[1122,0,34,34],"BucklersNotable1":[1127,370,49,49],"BulwarkKeystone":[136,1399,68,69],"BuriedBladesNode":[0,34,34,34],"BuriedBladesNotable":[0,419,49,49],"ChainingProjectiles":[49,419,49,49],"ChannellingAttacksNode":[850,204,34,34],"ChannellingDamage":[98,419,49,49],"ChannellingSpeed":[68,34,34,34],"ChaosDamage":[102,34,34,34],"ChaosDamage2":[136,34,34,34],"ChaosDamageOverTimeNotable":[147,419,49,49],"ChaosDamagenode":[196,419,49,49],"CharmNode1":[245,419,49,49],"CharmNotable1":[294,419,49,49],"ClawsOfTheMagpie":[343,419,49,49],"ColdAndFireHybridNotable":[272,34,34,34],"ColdDamagenode":[392,419,49,49],"ColdFireNode":[441,419,49,49],"ColdLightningNode":[374,34,34,34],"ColdResistNode":[408,34,34,34],"CompanionsNode1":[490,419,49,49],"CompanionsNotable1":[539,419,49,49],"CorpseDamage":[588,419,49,49],"CrimsonAssaultKeystone":[204,1399,68,69],"CriticalStrikesNotable":[637,419,49,49],"CrossbowNode":[510,34,34,34],"CrossbowNotable":[686,419,49,49],"CurseEffectNode":[735,419,49,49],"CurseEffectNotable":[784,419,49,49],"CursemitigationclusterNode":[833,419,49,49],"CursemitigationclusterNotable":[882,419,49,49],"DeadEye/DeadeyeDealMoreProjectileDamageClose":[637,1252,49,49],"DeadEye/DeadeyeDealMoreProjectileDamageFarAway":[686,1252,49,49],"DeadEye/DeadeyeFrenzyChargesGeneration":[931,419,49,49],"DeadEye/DeadeyeFrenzyChargesHaveMoreEffect":[980,419,49,49],"DeadEye/DeadeyeGrantsTwoAdditionalProjectiles":[1029,419,49,49],"DeadEye/DeadeyeLingeringMirage":[1078,419,49,49],"DeadEye/DeadeyeMarkEnemiesSpread":[1127,419,49,49],"DeadEye/DeadeyeMoreAccuracy":[0,468,49,49],"DeadEye/DeadeyeNode":[578,34,34,34],"DeadEye/DeadeyeProjectileDamageChoose":[49,468,49,49],"DeadEye/DeadeyeTailwind":[98,468,49,49],"DexterityAttackAreaofEffectNode":[612,34,34,34],"DexterityAttackAreaofEffectNotable":[147,468,49,49],"DexterityAttackDamageNode":[196,468,49,49],"DexterityAttackDamageNotable":[245,468,49,49],"DexterityCriticalchanceNode":[735,1252,49,49],"DexterityDamagestaffNode1":[680,34,34,34],"DexterityDamagestaffNode2":[714,34,34,34],"DexterityDamagestaffNotable1":[294,468,49,49],"DexterityDamagestaffNotable2":[343,468,49,49],"DexterityDazeNode":[748,34,34,34],"DexterityDazeNotable":[392,468,49,49],"DexterityImpaleNode1":[441,468,49,49],"DexterityImpaleNode2":[918,204,34,34],"DexterityImpaleNotable":[490,468,49,49],"DexteritySpeedrecoveryNode":[539,468,49,49],"DexteritySpeedrecoveryNotable":[784,1252,49,49],"DexterityStealthNode":[588,468,49,49],"DexterityStealthNotable":[637,468,49,49],"DiscipleoftheDjinn/DjinnNode":[884,34,34,34],"DiscipleoftheDjinn/ElementalDamageTakenFromMana":[686,468,49,49],"DiscipleoftheDjinn/EnergyShieldPhyDmgReduction":[735,468,49,49],"DiscipleoftheDjinn/FireDjinnEmberSlash":[784,468,49,49],"DiscipleoftheDjinn/FireDjinnFlameRunes":[833,468,49,49],"DiscipleoftheDjinn/FireDjinnMeteoricSlam":[882,468,49,49],"DiscipleoftheDjinn/FocusStaff":[931,468,49,49],"DiscipleoftheDjinn/MoreEnergyShieldRechargeRate":[980,468,49,49],"DiscipleoftheDjinn/SandDjinnCorpseBeetles":[1029,468,49,49],"DiscipleoftheDjinn/SandDjinnDaggerslamSkill":[1078,468,49,49],"DiscipleoftheDjinn/SandDjinnExplosiveTeleport":[1127,468,49,49],"DiscipleoftheDjinn/SummonFireDjinn":[0,517,49,49],"DiscipleoftheDjinn/SummonSandDjinn":[49,517,49,49],"DiscipleoftheDjinn/SummonWaterDjinn":[98,517,49,49],"DiscipleoftheDjinn/TimelostJewelsLargerRadius":[147,517,49,49],"DiscipleoftheDjinn/WaterDjinnChiilldedGroundBurst":[196,517,49,49],"DiscipleoftheDjinn/WaterDjinnCommandOasis":[245,517,49,49],"DiscipleoftheDjinn/WaterDjinnESRechargeCommand":[294,517,49,49],"DruidAlternateEnergyShield":[272,1399,68,69],"DruidAnimism":[340,1399,68,69],"DruidGenericShapeshiftNode":[343,517,49,49],"DruidGenericShapeshiftNotable":[392,517,49,49],"DruidRageKeystone":[408,1399,68,69],"DruidShapeshiftBearNode":[952,34,34,34],"DruidShapeshiftBearNotable":[441,517,49,49],"DruidShapeshiftWolfNode":[986,34,34,34],"DruidShapeshiftWolfNotable":[490,517,49,49],"DruidShapeshiftWyvernNode":[1020,34,34,34],"DruidShapeshiftWyvernNotable":[539,517,49,49],"DruidWildsurgeIncantation":[476,1399,68,69],"ElementalDamagenode":[588,517,49,49],"ElementalDamagewithAttacks2":[637,517,49,49],"ElementalDominion2":[686,517,49,49],"ElementalResistance2":[735,517,49,49],"EnduranceFrenzyPowerChargeNode":[784,517,49,49],"EnergyShieldManaThreshold":[544,1399,68,69],"EnergyShieldNode":[833,517,49,49],"EnergyShieldRechargeDeflect":[882,517,49,49],"EnergyShieldRechargeDeflectNode":[931,517,49,49],"EternalYouth":[612,1399,68,69],"EvasionNode":[980,517,49,49],"EvasionandEnergyShieldNode":[1029,517,49,49],"FasterBleeding2":[1078,517,49,49],"FireDamagenode":[1127,517,49,49],"FireResistNode":[238,68,34,34],"FireSpellsBecomeChaosSpellsKeystone":[680,1399,68,69],"FlaskNotableCritStrikeRecharge":[0,566,49,49],"FlaskNotableFlasksLastLonger":[49,566,49,49],"Gemling/GemlingBarrier":[98,566,49,49],"Gemling/GemlingBuffSkillsReserveLessSpirit":[147,566,49,49],"Gemling/GemlingHighestAttributeSatisfiesGemRequirements":[196,566,49,49],"Gemling/GemlingInherentBonusesFromAttributesDouble":[245,566,49,49],"Gemling/GemlingLevelAllSkillGems":[294,566,49,49],"Gemling/GemlingLevelDexSkillGems":[833,1252,49,49],"Gemling/GemlingLevelIntSkillGems":[882,1252,49,49],"Gemling/GemlingLevelStrSkillGems":[931,1252,49,49],"Gemling/GemlingMaxElementalResistanceSupportColour":[343,566,49,49],"Gemling/GemlingNode":[392,566,49,49],"Gemling/GemlingSameSupportMultipleTimes":[441,566,49,49],"Gemling/GemlingSkillsAdditionalSupport":[490,566,49,49],"GiantBloodKeystone":[748,1399,68,69],"GlancingBlows":[816,1399,68,69],"GreenAttackSmallPassive":[539,566,49,49],"GrenadeNode":[340,68,34,34],"GrenadeNotable":[588,566,49,49],"Harrier":[637,566,49,49],"HeartstopperKeystone":[884,1399,68,69],"Hearty":[686,566,49,49],"HeraldBuffEffectNode2":[735,566,49,49],"HiredKiller2":[784,566,49,49],"HollowPalmTechniqueKeystone":[952,1399,68,69],"Hunter":[833,566,49,49],"IncreasedAttackDamageNode":[476,68,34,34],"IncreasedAttackDamageNotable":[882,566,49,49],"IncreasedManaCostNotable":[931,566,49,49],"IncreasedMaximumLifeNotable":[980,566,49,49],"IncreasedPhysicalDamage":[1029,566,49,49],"IncreasedProjectileSpeedNode":[1078,566,49,49],"Infernalist/ApocalypticVisions":[1127,566,49,49],"Infernalist/Fireblood":[0,615,49,49],"Infernalist/FuryManifest":[980,1252,49,49],"Infernalist/InfernalFamiliar":[49,615,49,49],"Infernalist/InfernalistConvertLifeToEnergyShield":[98,615,49,49],"Infernalist/InfernalistConvertLifeToMana":[147,615,49,49],"Infernalist/InfernalistConvertLifeToSpirit":[196,615,49,49],"Infernalist/InfernalistNode":[578,68,34,34],"Infernalist/InfernalistTransformIntoDemon1":[245,615,49,49],"Infernalist/InfernalistTransformIntoDemon2":[294,615,49,49],"Infernalist/MoltenFury":[343,615,49,49],"Infernalist/ScorchTheEarth":[392,615,49,49],"Infernalist/ViolentEnds":[441,615,49,49],"Infiltrator/InflitratorAldursMasterwork":[1029,1252,49,49],"Infiltrator/InflitratorExpertPlanning":[490,615,49,49],"Infiltrator/InflitratorIzarosPrototype":[1078,1252,49,49],"Infiltrator/InflitratorLeaveNoTrace":[539,615,49,49],"Infiltrator/InflitratorMaligarosPerfection":[1127,1252,49,49],"Infiltrator/InflitratorNode":[612,68,34,34],"Infiltrator/InflitratorPerfectCrime":[588,615,49,49],"Infiltrator/InflitratorStolenSight":[637,615,49,49],"Infiltrator/InflitratorTargetLabyrinth":[686,615,49,49],"Infiltrator/InflitratorTargetRunefatherForge":[735,615,49,49],"Infiltrator/InflitratorTargetThaumaturgeLaboratory":[784,615,49,49],"Infiltrator/InflitratorUltimateHeist":[833,615,49,49],"Inquistitor/IncreasedElementalDamageAttackCasteSpeed":[882,615,49,49],"InstillationsNode1":[680,68,34,34],"InstillationsNotable1":[931,615,49,49],"Invoker/InvokerChillChanceBasedOnDamage":[980,615,49,49],"Invoker/InvokerCriticalStrikesIgnoreResistances":[1029,615,49,49],"Invoker/InvokerEnergyDoubled":[1078,615,49,49],"Invoker/InvokerEvasionEnergyShieldGrantsSpirit":[1127,615,49,49],"Invoker/InvokerEvasionGrantsPhysicalDamageReduction":[0,664,49,49],"Invoker/InvokerGrantsMeditate":[49,664,49,49],"Invoker/InvokerNode":[714,68,34,34],"Invoker/InvokerShockMagnitude":[98,664,49,49],"Invoker/InvokerUnboundAvatar":[147,664,49,49],"Invoker/InvokerWildStrike":[196,664,49,49],"KeystoneAvatarOfFire":[1020,1399,68,69],"KeystoneBloodMagic":[1088,1399,68,69],"KeystoneChaosInoculation":[0,1468,68,69],"KeystoneConduit":[68,1468,68,69],"KeystoneEldritchBattery":[136,1468,68,69],"KeystoneElementalEquilibrium":[204,1468,68,69],"KeystoneIronReflexes":[272,1468,68,69],"KeystonePainAttunement":[340,1468,68,69],"KeystoneResoluteTechnique":[408,1468,68,69],"KeystoneUnwaveringStance":[476,1468,68,69],"KeystoneWhispersOfDoom":[544,1468,68,69],"Knight/KnightBannerBase":[245,664,49,49],"Knight/KnightBannerEzomyte":[0,1301,49,49],"Knight/KnightBannerKalguur":[49,1301,49,49],"Knight/KnightBannerKarui":[98,1301,49,49],"Knight/KnightBannerMaraketh":[147,1301,49,49],"Knight/KnightBannerVaal":[196,1301,49,49],"Knight/KnightBlockGuardBuff":[294,664,49,49],"Knight/KnightChariotCharge":[343,664,49,49],"Knight/KnightChariotChargeLessDamageSingleEnemy":[245,1301,49,49],"Knight/KnightChariotChargeMoreDamageSingleEnemy":[294,1301,49,49],"Knight/KnightChariotChargeMultichoice":[392,664,49,49],"Knight/KnightHonourableCombatant":[441,664,49,49],"Knight/KnightMasterNode":[748,68,34,34],"Knight/KnightMaxHonourShrineBuff":[490,664,49,49],"Knight/KnightSummonSquire":[539,664,49,49],"LethalAssault":[343,1301,49,49],"Lich/AbyssalLichAbyssalApparition":[392,1301,49,49],"Lich/AbyssalLichBoneGraft":[441,1301,49,49],"Lich/AbyssalLichBoneOffering":[490,1301,49,49],"Lich/AbyssalLichNode":[1020,204,34,34],"Lich/LichApplyAdditionalCurses":[588,664,49,49],"Lich/LichCursedEnemiesExplodeChaos":[637,664,49,49],"Lich/LichImprovedUnholyMight":[686,664,49,49],"Lich/LichLifeCannotChangeWhileES":[735,664,49,49],"Lich/LichManaRegenBasedOnMaxLife":[784,664,49,49],"Lich/LichNode":[782,68,34,34],"Lich/LichSpellCostESandMoreDMG":[833,664,49,49],"Lich/LichSpellsConsumePowerCharges":[882,664,49,49],"Lich/LichUnholyMight":[931,664,49,49],"LifeGainOnHitNotable":[539,1301,49,49],"LifeRecoupNode":[816,68,34,34],"LifeRecoupNotable":[980,664,49,49],"LifeRegenStunProtectionNode":[1029,664,49,49],"LifeRegenerationLowlifeBonusNotable":[1054,204,34,34],"LifeandMana":[1078,664,49,49],"LightningDamagenode":[1127,664,49,49],"LightningResistNode":[918,68,34,34],"ManaLeechThemedNode":[0,713,49,49],"MarkNode":[49,713,49,49],"MartialArtist/MartialArtistAdditionalComboHit":[98,713,49,49],"MartialArtist/MartialArtistAllAttacksGenerateCombo":[147,713,49,49],"MartialArtist/MartialArtistCarrySoectralBell":[196,713,49,49],"MartialArtist/MartialArtistCoveredinStone":[245,713,49,49],"MartialArtist/MartialArtistExtraRunes":[294,713,49,49],"MartialArtist/MartialArtistHandWraps":[343,713,49,49],"MartialArtist/MartialArtistMantraofIllusions":[392,713,49,49],"MartialArtist/MartialArtistNode":[1020,68,34,34],"MartialArtist/MartialArtistSpectralBell":[441,713,49,49],"MasterAtArms/MasterAtArmsArena1":[1088,204,34,34],"MasterAtArms/MasterAtArmsBlackguard2":[1122,204,34,34],"MasterAtArms/MasterAtArmsBow":[490,713,49,49],"MasterAtArms/MasterAtArmsBrinerot1":[539,713,49,49],"MasterAtArms/MasterAtArmsBrinerot2":[588,713,49,49],"MasterAtArms/MasterAtArmsBrinerot3":[637,713,49,49],"MasterAtArms/MasterAtArmsBrinerot4":[686,713,49,49],"MasterAtArms/MasterAtArmsCrossbow":[735,713,49,49],"MasterAtArms/MasterAtArmsCultureChoice":[784,713,49,49],"MasterAtArms/MasterAtArmsDagger":[833,713,49,49],"MasterAtArms/MasterAtArmsDefence":[882,713,49,49],"MasterAtArms/MasterAtArmsKarui":[1054,68,34,34],"MasterAtArms/MasterAtArmsMace":[931,713,49,49],"MasterAtArms/MasterAtArmsMaraketh":[1088,68,34,34],"MasterAtArms/MasterAtArmsMutewind1":[980,713,49,49],"MasterAtArms/MasterAtArmsMutewind2":[1029,713,49,49],"MasterAtArms/MasterAtArmsMutewind3":[1078,713,49,49],"MasterAtArms/MasterAtArmsMutewind4":[1127,713,49,49],"MasterAtArms/MasterAtArmsQuarterstaff":[0,762,49,49],"MasterAtArms/MasterAtArmsRedblade1":[49,762,49,49],"MasterAtArms/MasterAtArmsRedblade2":[98,762,49,49],"MasterAtArms/MasterAtArmsRedblade3":[147,762,49,49],"MasterAtArms/MasterAtArmsRedblade4":[196,762,49,49],"MasterAtArms/MasterAtArmsSlums1":[0,238,34,34],"MasterAtArms/MasterAtArmsSpear":[245,762,49,49],"MasterAtArms/MasterAtArmsSword":[294,762,49,49],"MasterAtArms/MasterAtArmsUpbringingBlackguard":[588,1301,49,49],"MasterAtArms/MasterAtArmsUpbringingChoiceArena":[637,1301,49,49],"MasterAtArms/MasterAtArmsUpbringingChoiceSlums":[686,1301,49,49],"MasterAtArms/MasterAtArmsUpbringingMainChoice":[343,762,49,49],"MasterAtArms/MasterAtArmsVaal":[1122,68,34,34],"MasterAtArms/MasterAtArmsWarbandChoice":[392,762,49,49],"MasterAtArms/MasterAtArmsWarbandChoiceBrinerot":[735,1301,49,49],"MasterAtArms/MasterAtArmsWarbandChoiceMutewind":[784,1301,49,49],"MasterAtArms/MasterAtArmsWarbandChoiceRedblade":[833,1301,49,49],"MasterAtArms/WeaponMasterMandatory":[441,762,49,49],"MasterAtArms/WeaponMasterNode":[0,102,34,34],"MasteryBlank":[490,762,49,49],"MeleeAoENode":[539,762,49,49],"Meleerange":[588,762,49,49],"MineManaReservationNotable":[637,762,49,49],"MinionAccuracyDamage":[686,762,49,49],"MinionChaosResistanceNode":[735,762,49,49],"MinionElementalResistancesNode":[784,762,49,49],"MinionsandManaNode":[833,762,49,49],"MiracleMaker":[882,762,49,49],"MonkAccuracyChakra":[931,762,49,49],"MonkElementalChakra":[980,762,49,49],"MonkEnergyShieldChakra":[1029,762,49,49],"MonkHealthChakra":[1078,762,49,49],"MonkManaChakra":[1127,762,49,49],"MonkStrengthChakra":[0,811,49,49],"MonkStunChakra":[49,811,49,49],"MovementSpeedandEvasion":[98,811,49,49],"MultipleBeastCompanionsKeystone":[612,1468,68,69],"NecromanticTalismanKeystone":[680,1468,68,69],"NodeDualWieldingDamage":[147,811,49,49],"OasisKeystone2":[748,1468,68,69],"Oracle/OracleDiffChoices":[196,811,49,49],"Oracle/OracleEnemiesActionsUnlucky":[245,811,49,49],"Oracle/OracleLifeManaHits":[294,811,49,49],"Oracle/OracleNode":[510,102,34,34],"Oracle/OraclePassiveTreeAllocation":[343,811,49,49],"Oracle/OracleRerollingCrit":[392,811,49,49],"Oracle/OracleRipFromTime":[441,811,49,49],"Oracle/OracleSpellFlux":[490,811,49,49],"Oracle/OracleTotemLimit":[539,811,49,49],"PathFinder/PathfinderAdditionalPoints":[588,811,49,49],"PathFinder/PathfinderBrewConcoction":[637,811,49,49],"PathFinder/PathfinderBrewConcoctionBleed":[882,1301,49,49],"PathFinder/PathfinderBrewConcoctionCold":[931,1301,49,49],"PathFinder/PathfinderBrewConcoctionFire":[980,1301,49,49],"PathFinder/PathfinderBrewConcoctionLightning":[1029,1301,49,49],"PathFinder/PathfinderBrewConcoctionPoison":[1078,1301,49,49],"PathFinder/PathfinderCannotBeSlowed":[686,811,49,49],"PathFinder/PathfinderEnemiesMultiplePoisons":[735,811,49,49],"PathFinder/PathfinderEvasionDmgReducVsElementalDmg":[784,811,49,49],"PathFinder/PathfinderLifeFlasks":[833,811,49,49],"PathFinder/PathfinderMoreMovemenSpeedUsingSkills":[882,811,49,49],"PathFinder/PathfinderMultichoicePath":[931,811,49,49],"PathFinder/PathfinderNode":[544,102,34,34],"PathFinder/PathfinderPathoftheSorceress":[1127,1301,49,49],"PathFinder/PathfinderPathoftheWarrior":[0,1350,49,49],"PhysicalDamageChaosNode":[980,811,49,49],"PhysicalDamageNode":[1029,811,49,49],"PhysicalDamageOverTimeNode":[1078,811,49,49],"PhysicalDamageOverTimeNotable":[1127,811,49,49],"PlantPassiveNode1":[680,102,34,34],"PlantPassiveNotable1":[0,860,49,49],"Poison":[49,860,49,49],"PressurePoints":[98,860,49,49],"Primalist/PrimalistBloodBoils":[147,860,49,49],"Primalist/PrimalistDrainManaActivateCharms":[196,860,49,49],"Primalist/PrimalistIncreasedEffectOfJewellery":[245,860,49,49],"Primalist/PrimalistLifeLeechFromElementalOrChaos":[294,860,49,49],"Primalist/PrimalistNode":[748,102,34,34],"Primalist/PrimalistPlusOneMaxCharm":[343,860,49,49],"Primalist/PrimalistPlusOneRingSlot":[392,860,49,49],"Primalist/PrimalistStabCorpse":[441,860,49,49],"Primalist/PrimalistStabCorpseHand":[490,860,49,49],"ProjectileDmgNode":[782,102,34,34],"ProjectileDmgNotable":[539,860,49,49],"ProjectilesNotable":[588,860,49,49],"PuppeteerNode":[816,102,34,34],"PuppeteerNoteble":[637,860,49,49],"Rage":[686,860,49,49],"RageNotable":[735,860,49,49],"RangedTotemDamage":[784,860,49,49],"ReadyStanceNode":[918,102,34,34],"ReadyStanceNotable":[833,860,49,49],"ReducedSkillEffectDurationNode":[882,860,49,49],"Remnant":[986,102,34,34],"RemnantNotable":[931,860,49,49],"ResonanceKeystone":[816,1468,68,69],"SandStanceNode":[1020,102,34,34],"SandStanceNotable":[980,860,49,49],"Shaman/ShamanAdaptToElements":[1029,860,49,49],"Shaman/ShamanEvenMoreAdaptation":[1078,860,49,49],"Shaman/ShamanGainSpiritEmptyCharmSlot":[1127,860,49,49],"Shaman/ShamanNode":[1054,102,34,34],"Shaman/ShamanPickEleDmg":[0,909,49,49],"Shaman/ShamanRageAffectsSpells":[49,909,49,49],"Shaman/ShamanRageonHit":[98,909,49,49],"Shaman/ShamanRunesTalismans":[147,909,49,49],"Shaman/ShamanUnleashTheElements":[196,909,49,49],"ShieldNodeOffensive":[245,909,49,49],"SkillGemSlotsNode":[294,909,49,49],"SmithofKitava/SmithOfKitavaCanOnlyWearNormalRarityBodyArmour":[343,909,49,49],"SmithofKitava/SmithOfKitavaCreateMinionMeleeWeapon":[392,909,49,49],"SmithofKitava/SmithOfKitavaFireResistAppliesToColdLightning":[441,909,49,49],"SmithofKitava/SmithOfKitavaImbueMainHandWeapon":[490,909,49,49],"SmithofKitava/SmithOfKitavaImprovedFireResistAppliesToColdLightning":[539,909,49,49],"SmithofKitava/SmithOfKitavaNormalArmourBonus1":[588,909,49,49],"SmithofKitava/SmithOfKitavaNormalArmourBonus10":[1029,909,49,49],"SmithofKitava/SmithOfKitavaNormalArmourBonus11":[1078,909,49,49],"SmithofKitava/SmithOfKitavaNormalArmourBonus12":[1127,909,49,49],"SmithofKitava/SmithOfKitavaNormalArmourBonus2":[637,909,49,49],"SmithofKitava/SmithOfKitavaNormalArmourBonus3":[686,909,49,49],"SmithofKitava/SmithOfKitavaNormalArmourBonus4":[735,909,49,49],"SmithofKitava/SmithOfKitavaNormalArmourBonus5":[784,909,49,49],"SmithofKitava/SmithOfKitavaNormalArmourBonus6":[833,909,49,49],"SmithofKitava/SmithOfKitavaNormalArmourBonus7":[882,909,49,49],"SmithofKitava/SmithOfKitavaNormalArmourBonus8":[931,909,49,49],"SmithofKitava/SmithOfKitavaNormalArmourBonus9":[980,909,49,49],"SmithofKitava/SmithofKitavaNode":[1122,102,34,34],"SmithofKitava/SmithofKitavaTriggerFireSpellsMeleeWeapon":[0,958,49,49],"SorceressInvocationSpellsKeystone":[884,1468,68,69],"SpearsNode1":[0,136,34,34],"SpearsNotable1":[49,958,49,49],"SpellMultiplyer2":[34,136,34,34],"SpellSuppresionNode":[98,958,49,49],"SpellSupressionNotable1":[102,136,34,34],"Storm Weaver":[147,958,49,49],"Stormweaver/AllDamageCanChill":[196,958,49,49],"Stormweaver/AllDamageCanShock":[245,958,49,49],"Stormweaver/ChillAddditionalTime":[294,958,49,49],"Stormweaver/GrantsArcaneSurge":[343,958,49,49],"Stormweaver/GrantsElementalStorm":[392,958,49,49],"Stormweaver/ImprovedArcaneSurge":[441,958,49,49],"Stormweaver/ImprovedElementalStorm":[490,958,49,49],"Stormweaver/ShockAddditionalTime":[539,958,49,49],"Stormweaver/StormweaverNode":[136,136,34,34],"Stormweaver/StormweaverRemnant1":[588,958,49,49],"Stormweaver/StormweaverRemnant2":[637,958,49,49],"StunAvoidNotable":[49,1350,49,49],"SwordparryNode":[170,136,34,34],"SwordparryNotable":[686,958,49,49],"Tactician/TacticianAlliesGainAttack":[735,958,49,49],"Tactician/TacticianDeathFromAboveCommand":[784,958,49,49],"Tactician/TacticianEvasionArmourHigher":[833,958,49,49],"Tactician/TacticianGainStunThresholdArmour":[882,958,49,49],"Tactician/TacticianLessSpiritCostBuff":[931,958,49,49],"Tactician/TacticianMultipleBanners":[980,958,49,49],"Tactician/TacticianNode":[204,136,34,34],"Tactician/TacticianPinnedEnemiesCannotAct":[1029,958,49,49],"Tactician/TacticianProjectileBuildsPin":[1078,958,49,49],"Tactician/TacticianTotemAura":[1127,958,49,49],"Tactician/TacticianTotems":[0,1007,49,49],"Temporalist/TemporalistChanceSkillNoCooldownSkill":[49,1007,49,49],"Temporalist/TemporalistFasterRecoup":[98,1007,49,49],"Temporalist/TemporalistGainMoreCastSpeed8Seconds":[147,1007,49,49],"Temporalist/TemporalistGrantsReloadCooldownsSkill":[196,1007,49,49],"Temporalist/TemporalistGrantsTemporalRiftSkill":[245,1007,49,49],"Temporalist/TemporalistGrantsTimeStopSkill":[294,1007,49,49],"Temporalist/TemporalistNearbyEnemiesProjectilesSlowed":[343,1007,49,49],"Temporalist/TemporalistNode":[238,136,34,34],"Temporalist/TemporalistSynchronisationofPain":[392,1007,49,49],"ThornsNode1":[441,1007,49,49],"ThornsNotable1":[490,1007,49,49],"Titan/TitanAdditionalInventory":[539,1007,49,49],"Titan/TitanMoreBodyArmour":[588,1007,49,49],"Titan/TitanMoreMaxLife":[637,1007,49,49],"Titan/TitanMountainSplitter":[686,1007,49,49],"Titan/TitanNode":[306,136,34,34],"Titan/TitanSlamSkillsAftershock":[735,1007,49,49],"Titan/TitanSlamSkillsFistOfWar":[784,1007,49,49],"Titan/TitanSmallPassiveDoubled":[833,1007,49,49],"Titan/TitanYourHitsCrushEnemies":[882,1007,49,49],"Trap":[931,1007,49,49],"TrarthanRebellionTechnique":[952,1468,68,69],"VampireKnightCompanionFlask":[1020,1468,68,69],"WarCryCooldown":[980,1007,49,49],"WarCryDuration":[340,136,34,34],"WarCryEffect":[1029,1007,49,49],"Warbringer/WarbringerBlockChance":[1078,1007,49,49],"Warbringer/WarbringerBreakEnemyArmour":[1127,1007,49,49],"Warbringer/WarbringerCanBlockAllDamageShieldNotRaised":[0,1056,49,49],"Warbringer/WarbringerDamageTakenByTotems":[49,1056,49,49],"Warbringer/WarbringerEncasedInJade":[98,1056,49,49],"Warbringer/WarbringerEnemyArmourBrokenBelowZero":[147,1056,49,49],"Warbringer/WarbringerNode":[408,136,34,34],"Warbringer/WarbringerTotemsDefendedByAncestors":[196,1056,49,49],"Warbringer/WarbringerWarcryExplodesCorpses":[245,1056,49,49],"Warrior":[294,1056,49,49],"Wildspeaker/WildspeakerBonusPerSocketedTalisman":[343,1056,49,49],"Wildspeaker/WildspeakerCompanionDmgWeapon":[392,1056,49,49],"Wildspeaker/WildspeakerNode":[442,136,34,34],"Wildspeaker/WildspeakerOwlFeatherHigherCritDmg":[441,1056,49,49],"Wildspeaker/WildspeakerOwlFeathers":[490,1056,49,49],"Wildspeaker/WildspeakerSacredWisp":[539,1056,49,49],"Wildspeaker/WildspeakerTameBeastTargetUnique":[588,1056,49,49],"Wildspeaker/WildspeakerVividStags":[637,1056,49,49],"Wildspeaker/WildspeakerVividWisps":[686,1056,49,49],"Wildspeaker/WildspeakerWildBear":[735,1056,49,49],"Witchhunter/WitchunterArmourEvasionConvertedSpellAegis":[784,1056,49,49],"Witchhunter/WitchunterCullingStrike":[833,1056,49,49],"Witchhunter/WitchunterDamageMonsterMissingFocus":[882,1056,49,49],"Witchhunter/WitchunterDrainMonsterFocus":[931,1056,49,49],"Witchhunter/WitchunterMonsterHolyExplosion":[980,1056,49,49],"Witchhunter/WitchunterNode":[1029,1056,49,49],"Witchhunter/WitchunterRemovePercentageFullLifeEnemies":[1078,1056,49,49],"Witchhunter/WitchunterSpecPoints":[1127,1056,49,49],"Witchhunter/WitchunterStrongerSpellAegis":[0,1105,49,49],"WitheringDisintegration":[1088,1468,68,69],"accuracydex":[49,1105,49,49],"accuracystr":[98,1105,49,49],"areaofeffect":[147,1105,49,49],"ashfrostandstorm":[196,1105,49,49],"attackspeed":[245,1105,49,49],"attackspeedbow":[294,1105,49,49],"auraareaofeffect":[680,136,34,34],"auraeffect":[343,1105,49,49],"avoidchilling":[392,1105,49,49],"axedmgspeed":[782,136,34,34],"blankDex":[816,136,34,34],"blankInt":[850,136,34,34],"blankStr":[884,136,34,34],"blockstr":[441,1105,49,49],"bodysoul":[490,1105,49,49],"bravado":[136,238,34,34],"bulwark":[170,238,34,34],"castspeed":[539,1105,49,49],"chargedex":[588,1105,49,49],"chargeint":[637,1105,49,49],"chargestr":[686,1105,49,49],"colddamage":[735,1105,49,49],"coldresist":[784,1105,49,49],"criticaldaggerint":[833,1105,49,49],"criticalstrikechance":[882,1105,49,49],"criticalstrikechance2":[68,170,34,34],"damage":[931,1105,49,49],"damage_blue":[980,1105,49,49],"damageaxe":[1029,1105,49,49],"damagedualwield":[204,170,34,34],"damagespells":[1078,1105,49,49],"damagesword":[1127,1105,49,49],"deepwisdom":[0,1154,49,49],"dmgreduction":[49,1154,49,49],"eagleeye":[98,1154,49,49],"elementaldamage":[147,1154,49,49],"energyshield":[196,1154,49,49],"evade":[245,1154,49,49],"executioner":[294,1154,49,49],"fending":[98,1350,49,49],"finesse":[343,1154,49,49],"firedamage":[392,1154,49,49],"firedamageint":[441,1154,49,49],"firedamagestr":[490,1154,49,49],"fireresist":[539,1154,49,49],"flameborn":[588,1154,49,49],"flaskdex":[637,1154,49,49],"flaskint":[686,1154,49,49],"flaskstr":[735,1154,49,49],"frostborn":[784,1154,49,49],"heroicspirit":[0,1537,68,69],"increasedrunspeeddex":[833,1154,49,49],"legstrength":[882,1154,49,49],"life1":[931,1154,49,49],"lifeleech":[980,1154,49,49],"lifepercentage":[1029,1154,49,49],"liferegentoenergyshield":[68,1537,68,69],"lightningint":[1078,1154,49,49],"lightningstr":[1127,1154,49,49],"macedmg":[0,1203,49,49],"mana":[49,1203,49,49],"manaregeneration":[98,1203,49,49],"manastr":[147,1203,49,49],"minionattackspeed":[1088,170,34,34],"miniondamageBlue":[196,1203,49,49],"minionlife":[245,1203,49,49],"minionstr":[294,1203,49,49],"newnewattackspeed":[343,1203,49,49],"onehanddamage":[392,1203,49,49],"plusattribute":[441,1203,49,49],"plusdexterity":[490,1203,49,49],"plusintelligence":[539,1203,49,49],"plusintelligencedexterity":[588,1203,49,49],"plusstrength":[637,1203,49,49],"plusstrengthdexterity":[686,1203,49,49],"plusstrengthintelligence":[735,1203,49,49],"prestidigitation":[784,1203,49,49],"projectilespeed":[833,1203,49,49],"recklessabandon":[147,1350,49,49],"shieldblock":[882,1203,49,49],"spellcritical":[931,1203,49,49],"steelspan":[980,1203,49,49],"stormborn":[1029,1203,49,49],"strongarm":[1078,1203,49,49],"stun2h":[1127,1203,49,49],"stunstr":[0,1252,49,49],"tempint":[510,204,34,34],"totemandbranddamage":[49,1252,49,49],"totemandbrandlife":[98,1252,49,49],"totemmax":[136,1537,68,69],"trapdamage":[147,1252,49,49],"trapsmax":[196,1252,49,49],"vaalpact":[204,1537,68,69]};
+  atlas.referrerPolicy="no-referrer";atlas.onload=()=>requestAnimationFrame(paint);
+  atlas.src="https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/01b8050f86f9bb5ec4680b0e27106b343ed95b48/src/TreeData/1_0/skills.webp";
   function paint(){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
@@ -4990,27 +5224,45 @@ let importedStats;
       for(const id of n.links){
         const b=nodes.get(id);if(!b||Math.hypot(n.x-b.x,n.y-b.y)>3000)continue;
         const lit=v=>chosen.has(v.id)||v.kind>=4||trail.includes(v.id);
-        ctx.strokeStyle=lit(n)&&lit(b)?"#ffd488":"#605743";ctx.lineWidth=lit(n)&&lit(b)?3:1.6;
-        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(sx(b.x),sy(b.y));ctx.stroke();
+        ctx.strokeStyle=lit(n)&&lit(b)?(trail.includes(n.id)||trail.includes(b.id)?"#75dfc8":"#ffd488"):"#645b49";ctx.lineWidth=lit(n)&&lit(b)?3.2:1.45;
+        const arc=arcs[n.id+"-"+id];
+        ctx.beginPath();ctx.moveTo(x,y);
+        if(arc){
+          const [gx,gy]=arc,angle=Math.atan2(n.y-gy,n.x-gx),end=Math.atan2(b.y-gy,b.x-gx);
+          ctx.arc(sx(gx),sy(gy),Math.hypot(n.x-gx,n.y-gy)*z,angle,end,Math.sin(end-angle)<0);
+        }else ctx.lineTo(sx(b.x),sy(b.y));
+        ctx.stroke();
       }
     }
     for(const n of valid){
       const x=sx(n.x),y=sy(n.y),on=chosen.has(n.id)||n.kind>=4,found=term&&(n.name+" "+n.stats).toLowerCase().includes(term);
-      const r=Math.max(2,Math.min(27,[24,27,33,40,50,54][n.kind]*z));
+      const r=Math.max(2,Math.min(33,[27,29,39,49,55,62][n.kind]*z));
       ctx.fillStyle=on?"#edb568":trail.includes(n.id)?"#79b9b6":"#131512";
       ctx.strokeStyle=found?"#7dffdd":on?"#fff3be":n.kind?"#d7af68":"#91836b";
       ctx.lineWidth=found?3:1.5;
       for(const radius of n.kind>1?[r+3,r]:[r]){ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();ctx.stroke();}
       if(r>=6&&x>0&&y>0&&x<w&&y<h){
-        const img=nodeArt(n.icon);
-        if(img?.naturalWidth){
-          ctx.save();ctx.beginPath();ctx.arc(x,y,r-1,0,Math.PI*2);ctx.clip();
-          ctx.globalAlpha=on?1:.8;ctx.drawImage(img,x-r,y-r,r*2,r*2);ctx.restore();
+        const view=n.options&&chosen.has(n.id)?loadout(n):n;
+        const rect=sprites[view.icon]||sprites[n.icon];
+        ctx.save();
+        if(rect&&atlas.naturalWidth){
+          ctx.beginPath();ctx.arc(x,y,r-1,0,Math.PI*2);ctx.clip();
+          ctx.globalAlpha=on||found||trail.includes(n.id)?1:.67;
+          ctx.drawImage(atlas,...rect,x-r,y-r,r*2,r*2);
+        }else{
+          ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold "+Math.round(r*1.1)+"px sans-serif";
+          ctx.fillStyle=on?"#251a0b":"#d6bb86";ctx.fillText(n.travel?"+":view.name.slice(0,1),x,y);
+        }
+        ctx.restore();
+        if(n===selected||on||found||trail.includes(n.id)){
+          ctx.save();ctx.strokeStyle=found?"#a3ffe6":n===selected?"#fff":on?"#ffcc69":"#6bd7c0";ctx.shadowColor=ctx.strokeStyle;
+          ctx.shadowBlur=9;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+2,0,Math.PI*2);ctx.stroke();ctx.restore();
         }
       }
-      if(n.kind>=4||n===selected||((n.kind>1||found)&&z>.42)){
+
+  if(n.kind>=4||n===selected||((n.kind>1||found)&&z>.42)){
         ctx.font="bold 12px sans-serif";ctx.textAlign="center";ctx.fillStyle="#fff0c7";ctx.strokeStyle="#111";ctx.lineWidth=4;
-        ctx.strokeText(n.name,x,y+r+17);ctx.fillText(n.name,x,y+r+17);
+        const caption=chosen.has(n.id)?loadout(n).name:n.name;ctx.strokeText(caption,x,y+r+17);ctx.fillText(caption,x,y+r+17);
       }
     }
   }
@@ -5018,7 +5270,7 @@ let importedStats;
     let best,dist=Infinity;
     for(const n of valid){
       const d=Math.hypot((n.x-cx)*zoom+canvas.clientWidth/2-e.offsetX,(n.y-cy)*zoom+canvas.clientHeight/2-e.offsetY);
-      if(d<dist&&d<Math.max(12,Math.min(26,(n.kind?36:18)*zoom))){best=n;dist=d;}
+      if(d<dist&&d<Math.max(12,Math.min(34,[27,29,39,49,55,62][n.kind]*zoom))){best=n;dist=d;}
     }
     return best;
   }
@@ -5026,18 +5278,22 @@ let importedStats;
   $("plus").onclick=()=>scale(1.4);$("minus").onclick=()=>scale(1/1.4);
   $("asc-home").onclick=()=>{zoom=.42;center(active);};
   $("home").onclick=()=>{zoom=.31;center(origin);};
-  canvas.onwheel=e=>{if(app.dataset.panel==="tree"){e.preventDefault();scale(e.deltaY>0?.82:1.22);}};
+  canvas.onwheel=e=>{if(app.dataset.panel==="tree"){e.preventDefault();const dx=e.offsetX-canvas.clientWidth/2,dy=e.offsetY-canvas.clientHeight/2,prev=zoom;scale(e.deltaY>0?.82:1.22);cx+=dx*(1/prev-1/zoom);cy+=dy*(1/prev-1/zoom);paint();}};
   canvas.onpointerdown=e=>{if(app.dataset.panel==="tree"){canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,cx,cy];}};
   canvas.onpointermove=e=>{
     if(drag){cx=drag[2]-(e.clientX-drag[0])/zoom;cy=drag[3]-(e.clientY-drag[1])/zoom;$("hint").hidden=true;paint();}
-    else if(app.dataset.panel==="tree"){const n=hit(e);$("hint").hidden=!n;if(n)$("hint").textContent=n.name+"\n"+n.stats;}
+    else if(app.dataset.panel==="tree"){const n=hit(e);$("hint").hidden=!n;if(n){const a=chosen.has(n.id)?loadout(n):n;$("hint").textContent=a.name+"\n"+a.stats;
+        const el=$("hint");el.style.bottom="auto";el.style.left=Math.max(4,Math.min(canvas.clientWidth-el.offsetWidth-4,e.offsetX+18))+"px";
+        el.style.top=Math.max(4,e.offsetY+el.offsetHeight+25>canvas.clientHeight?e.offsetY-el.offsetHeight-15:e.offsetY+18)+"px";
+      }}
   };
   canvas.onpointerup=e=>{if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<5)inspect(hit(e));drag=null;};
+  canvas.oncontextmenu=e=>{if(app.dataset.panel!=="tree")return;e.preventDefault();const n=hit(e);if(n&&chosen.has(n.id)){inspect(n);$("allocate").click();}};
   canvas.onpointercancel=()=>drag=null;canvas.onpointerleave=()=>$("hint").hidden=true;
   canvas.onclick=()=>{if(app.dataset.panel==="overview")location.hash="planner/tree";};
   function route(){
     const panel=choices.find(c=>location.hash==="#planner/"+c[0])||choices[0];
-    app.dataset.panel=panel[0];
+    app.dataset.panel=panel[0];if(panel[0]!=="tree")app.classList.remove("pt-wide");else{treeText();treeMeter();}
     for(const a of tabs.children)if(a.dataset.panel===panel[0])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
     $("overview").hidden=panel[0]!=="overview";
     for(const col of columns)layout.append(...col.children);
@@ -5048,7 +5304,7 @@ let importedStats;
     paint();
   }
   new ResizeObserver(paint).observe(canvas);
-  document.addEventListener("toolkit-language",()=>{inspect(selected);drawRail()});
+  document.addEventListener("toolkit-language",()=>{treeText();treeMeter();inspect(selected);drawRail()});
   window.addEventListener("hashchange",route);
   setup();route();
 }
