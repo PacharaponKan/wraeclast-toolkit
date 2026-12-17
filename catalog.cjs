@@ -62,8 +62,21 @@ function compileSockets(skills,bases,details) {
     const text = [s.support_text,descriptions.find(x=>x.display_name===name)?.description,
       byName.get(name),...descriptions.map(x=>x.description)].find(t=>t?.trim()&&!placeholder.test(t))||"";
     const clean = text.replace(/\[([^\[\]]+)\]/g,(_,label)=>label.split("|").pop()).trim();
+    const effect=details[s.grants_skills?.[0]];
+    const primary=effect?.stat_sets?.[0];
+    const levels=primary?.per_level||{};
+    const types=effect?.active_skill?.types||[];
+    const attack=types.includes("Attack")&&!types.some(t=>["Minion","Totem","Trigger","Triggered","Trap","Mine"].includes(t));
+    const info=support||!primary?null:{
+      min:Math.max(1,s.crafting_level||1),
+      max:Math.max(1,...Object.keys(levels).map(Number)),
+      part:primary.label?.[0]||"",
+      speed:100+(effect.static?.attack_speed_multiplier||0),
+      kinds:types.filter(t=>["Bow","Crossbow","Sword","Spear","Mace","Quarterstaff","Dagger"].includes(t)),
+      damage:attack?Object.fromEntries(Object.entries(levels).filter(([,v])=>v.damage_multiplier>0).map(([lv,v])=>[lv,v.damage_multiplier])):{}
+    };
     gems.set(name,[name,s.color,support ? "" : kind,icon||"",support ? [] :
-      (s.recommended_supports||[]).map(key=>skills[key]?.base_item?.display_name).filter(Boolean),(s.tags||[]).join(" ").replaceAll("_"," "),clean]);
+      (s.recommended_supports||[]).map(key=>skills[key]?.base_item?.display_name).filter(Boolean),(s.tags||[]).join(" ").replaceAll("_"," "),clean,null,info]);
   }
   for(const gem of gems.values()) gem[4]=gem[4].filter(n=>gems.has(n));
   return [...gems.values()].sort((a,b)=>a[0].localeCompare(b[0]));
