@@ -70,7 +70,9 @@ function damageModel(gem,details,support){
     if(Object.keys(levels).length)parts.push({name:set.label?.[0]||x.active_skill?.display_name||set.id,tags,levels,conversion,
       speed:100+(x.static?.attack_speed_multiplier||0),cast:x.cast_time,crit:(set.static?.crit_chance||0)/100});
   }
-  return {parts,tags:effects[0]?.active_skill?.types||[]};
+  const reserve=effects[0],spirit=reserve?.static?.reservations?.spirit||0;
+  const reservations=Object.fromEntries(Object.entries(reserve?.per_level||{}).filter(([,v])=>v.reservations?.spirit!=null).map(([k,v])=>[k,v.reservations.spirit]));
+  return {spirit,reservations,parts,tags:effects[0]?.active_skill?.types||[]};
 }
 
 function compileSockets(skills,bases,details) {
