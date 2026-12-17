@@ -16,3 +16,17 @@ GitHub อาจหยุดงานตามเวลาถ้าคลัง�
 - ดูแหล่งข้อมูลที่ฝังในหน้าเว็บจาก bp-data (version, commit) และ base-data (version, sourceCommit) ไฟล์ index.html ใน Git เป็นข้อมูลตั้งต้น
 
 กลไกใหม่ที่ต้องเพิ่มสูตรใน JavaScript การตีความข้อความม็อดใหม่ และคำแปลในเครื่องยังต้องปรับโค้ดเอง
+
+## PoB2 comparison beta
+
+The calculator keeps the existing estimate. The optional comparison downloads a compressed Lua bundle and executes it in a disposable Web Worker using Wasmoon. The input stays in the browser. It uses the primary skill group, default PoB configuration, English gear auto-equipped by PoB and allocated node IDs. Custom mitigation, manual overrides, alternate skill parts, quality, additional skill groups and passive choices are not mirrored. Hit DPS excludes DoT.
+
+Pages checks out the same PoB2 revision as the tree. pack.cjs adapts Lua syntax and omits the item browser preload. bridge.lua supplies compatibility functions for Lua 5.4 and uses HeadlessWrapper. The four fixtures test skill scaling in WebAssembly. A failed build prevents deployment. See pob-licenses.txt on the deployed site for notices.
+
+Local build with a PoB2 checkout in ../pob-engine
+
+    npm ci --ignore-scripts
+    node pack.cjs ../pob-engine ../stage-pob
+    node check-engine.cjs ../stage-pob
+
+For a native reference, pass a clean third directory to pack.cjs, save a fixture as request.json in its src subdirectory, then run bridge.lua from there with Lua 5.4 and CI=true.

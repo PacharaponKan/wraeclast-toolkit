@@ -31,7 +31,28 @@ jobs:
           mkdir -p site
           cp index.html site/index.html
       - name: Refresh items, skill calculations and PoB2 passive tree
+        id: engine
         run: node refresh.cjs site/index.html
+      - uses: actions/checkout@v6
+        with:
+          repository: PathOfBuildingCommunity/PathOfBuilding-PoE2
+          ref: ${{ steps.engine.outputs.revision }}
+          path: upstream
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/
+            /runtime/lua/
+            /LICENSE.md
+            !*.zst
+            !*.png
+            !*.jpg
+            !*.webp
+      - name: Package and verify PoB2 WebAssembly comparisons
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node pack.cjs upstream site
+          node check-engine.cjs site
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

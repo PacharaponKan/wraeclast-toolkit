@@ -74,6 +74,7 @@ async function refresh(file) {
   const {stdout:head}=await runGit("git",["ls-remote","--exit-code","https://github.com/"+repo+".git","HEAD"],{timeout:25000});
   const treeCommit=head.split(/\s/)[0];
   assert.match(treeCommit,/^[a-f0-9]{40}$/);
+  if(process.env.GITHUB_OUTPUT)await fs.appendFile(process.env.GITHUB_OUTPUT,"revision="+treeCommit+"\n");
   const updated=await refreshTree(previousHtml,request,treeCommit);
   const payload = JSON.stringify(catalogue).replaceAll("<", "\\u003c");
   const nextHtml = updated.replace(tag, (_, start, content, end) => start + payload + end);

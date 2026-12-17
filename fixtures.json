@@ -1,0 +1,54 @@
+[
+  {
+    "base": "Witch",
+    "skill": "Fireball",
+    "level": 10,
+    "character": 50,
+    "nodes": [],
+    "links": [],
+    "items": []
+  },
+  {
+    "base": "Witch",
+    "skill": "Fireball",
+    "level": 15,
+    "character": 50,
+    "nodes": [],
+    "links": [
+      "Rapid Casting II"
+    ],
+    "items": []
+  },
+  {
+    "base": "Ranger",
+    "skill": "Ice Shot",
+    "level": 10,
+    "character": 50,
+    "nodes": [],
+    "links": [],
+    "items": [
+      [
+        "main",
+        "Rarity: Normal\nHeavy Bow"
+      ]
+    ]
+  },
+  {
+    "base": "Ranger",
+    "skill": "Ice Shot",
+    "level": 10,
+    "character": 50,
+    "nodes": [
+      56651
+    ],
+    "links": [
+      "Rapid Attacks II"
+    ],
+    "items": [
+      [
+        "main",
+        "Rarity: Normal\nHeavy Bow"
+      ]
+    ]
+  }
+]

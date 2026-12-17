@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "wasmoon": "^1.16.0"
+  }
+}

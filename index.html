@@ -4317,6 +4317,46 @@ function initPlanner(){
   $("reset").onclick=()=>{plan.params={};if(!panel.hidden){delete plan.arrows[attack.name];prepareArrow();}for(const [id,,def] of params)$(id).value=def;save();calculate();};
   $("note").value=plan.note||"";$("note").oninput=()=>{plan.note=$("note").value;save();};
   let totals=[],attack;
+  const compare=add($("total").parentElement,"button"),comparison=add($("total").parentElement,"div");
+  compare.id="pob-compare";comparison.id="pob-output";$("total").after(compare,comparison);compare.className="btn ghost";compare.type="button";compare.hidden=true;
+  comparison.style.cssText="font-size:14px;line-height:1.6;white-space:pre-line;grid-column:1/-1;font-weight:400";
+  comparison.setAttribute("role","status");
+  let engine;
+  function resetComparison(){
+    engine?.terminate();engine=null;
+    comparison.textContent="";compare.hidden=true;compare.disabled=false;
+  }
+  function offerComparison(dps){
+    if(!attack||!location.protocol.startsWith("http"))return;
+    compare.hidden=false;
+    compare.textContent=tx("เทียบ Hit DPS กับ PoB2 · ทดลอง 8 MB","Compare hit DPS with PoB2 · Beta 8 MB");
+    compare.onclick=()=>{
+      if(!cl.value){comparison.textContent=tx("เลือกคลาสก่อนเปรียบเทียบ","Select a class first");return;}
+      const payload={skill:attack.name,level:attack.lv,links:sourceControls.support.check.checked?attack.links.map(x=>x[0]):[],character:+byId("ch-level").value||1,
+        base:cl.value,asc:asc.value,nodes:sourceControls.tree.check.checked?[...chosen]:[],items:[...(sourceControls.gear.check.checked?totals.gear||[]:[])].map(([slot,g])=>[slot,g.raw])};
+      compare.disabled=true;
+      comparison.textContent=tx("กำลังโหลด PoB2…","Loading PoB2…");
+      const worker=engine=new Worker("./pob-worker.js",{type:"module"});
+      const done=result=>{
+        if(worker!==engine)return;
+        resetComparison();compare.hidden=false;
+        comparison.textContent=result;
+      };
+      const fail=()=>done(tx("PoB2 อ่านบิลด์นี้ไม่ได้ ยังใช้ค่าเดิม","PoB2 could not read this build. Existing results retained."));
+      worker.onerror=fail;
+      worker.onmessage=({data})=>{
+        if(data.error)return fail();
+        const [value,,,resist]=data.result.split("|");
+        const hit=Number(value);
+        if(!Number.isFinite(hit))return fail();
+        done("Toolkit "+number(dps)+"   ·   PoB2 "+number(hit)+" Hit DPS"+(dps>0?" ("+((hit/dps-1)*100).toFixed(1)+"%)":"")+"\n"+
+          (resist?tx("ต้านทานพื้นฐานศัตรู PoB2 ","PoB2 base enemy resistance ")+resist+"\n":"")+
+          tx("ใช้สกิลเดียวและอุปกรณ์ภาษาอังกฤษ PoB2 ใช้ค่าเริ่มต้นของศัตรูและสกิลหลัก ไม่รวมค่าปรับเอง","One skill and English gear. PoB2 uses default enemy and primary skill settings. Manual overrides excluded."));
+      };
+      worker.postMessage(payload);setTimeout(fail,120000);
+    };
+  }
+
 
     plan.arrows??={};
   const en=()=>document.documentElement.lang==="en";
@@ -4606,6 +4646,7 @@ let allocated=[];
     if(!Number.isFinite(final))return;
     if(data.length||netDot)combat={spell,avg:sum(data.map(d=>d[5]))*hit,rate,base:baseCrit,crit,multi:100*(1+bonusCrit),chance,dps:final-netDot,dot:netDot};
     $("total").textContent=number(final)+" DPS";
+    if(data.length)offerComparison(final-netDot);
     const table=add(reportBox,"table");table.hidden=!data.length;
     for(const [i,cells] of [[tx("ชนิด","Type"),tx("ฐาน","Base"),tx("หลังแปลง","Converted"),"Inc %","More ×","Hit","DPS"],...data].entries()){
       const tr=add(table,"tr");
@@ -4939,7 +4980,7 @@ let importedStats;
     add(lineItems,"footer",tx("— ไม่มีข้อมูล · ค่าประมาณจากบิลด์","— No data · Estimated from build"));
   }
   function calculate(){
-    combat=null;
+    resetComparison();combat=null;
     if(plan.params.hit==null)$("hit").value=byId("ch-level").value?buildStats(Object.fromEntries(totals.map(t=>[t.label,t.total])),+byId("ch-level").value).hit:100;
     try{computeDamage();}finally{drawRail();}
   }
