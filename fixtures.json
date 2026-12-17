@@ -50,5 +50,38 @@
         "Rarity: Normal\nHeavy Bow"
       ]
     ]
+  },
+  {
+    "base": "Witch",
+    "skill": "Essence Drain",
+    "level": 10,
+    "character": 50,
+    "nodes": [],
+    "links": [],
+    "items": [],
+    "part": "Projectile",
+    "partIndex": 1
+  },
+  {
+    "base": "Witch",
+    "skill": "Essence Drain",
+    "level": 10,
+    "character": 50,
+    "nodes": [],
+    "links": [],
+    "items": [],
+    "part": "DamageOverTime",
+    "partIndex": 2
+  },
+  {
+    "base": "Witch",
+    "skill": "Fireball",
+    "level": 10,
+    "character": 50,
+    "nodes": [],
+    "links": [
+      "Ignite II"
+    ],
+    "items": []
   }
 ]

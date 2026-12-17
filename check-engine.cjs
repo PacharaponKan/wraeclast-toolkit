@@ -15,14 +15,19 @@ async function check(){
   for(const input of [...samples,samples[2],samples[0]]){
   wasm.module.FS.writeFile("/src/request.json",JSON.stringify(input));
   const result=lua.doStringSync('if plannerRun then return plannerRun(true) end return dofile("bridge.lua")');
-  const dps=Number(result.split("|")[0]);
-  assert(Number.isFinite(dps)&&dps>0);
-  console.log(input.skill,input.level,dps);
-  results.push(dps);
+  const {dps,dot,total,hits,dots}=JSON.parse(result);
+  assert([dps,dot,total].every(v=>Number.isFinite(v)&&v>=0)&&total>0);
+  assert(Array.isArray(hits)&&Array.isArray(dots));
+  if(input.skill==="Ice Shot")assert(hits.some(h=>h.hand==="MH"&&h.kind==="Cold"&&Number.isFinite(h.inc)&&Number.isFinite(h.more)));
+  if(input.partIndex===2)assert(dot>0&&dps===0&&total===dot&&hits.some(x=>x.dot>0));
+  if(input.skill==="Fireball")assert(dps>0&&dot>0&&total>dps&&dots.some(x=>x.name==="Ignite"));
+  if(input.partIndex===1)assert(dps>0);
+  console.log(input.skill,input.level,dps,dot,total);
+  results.push(total);
   }
   assert(results[1]>results[0]&&results[3]>results[2],"Skill scaling check failed");
-  assert.equal(results[4],results[2],"Gear or passive state leaked");
-  assert.equal(results[5],results[0],"Previous build leaked");
+  assert.equal(results.at(-2),results[2],"Gear or passive state leaked");
+  assert.equal(results.at(-1),results[0],"Previous build leaked");
  }finally{lua.global.close()}
 }
 check().catch(err=>{console.error(err);process.exitCode=1});

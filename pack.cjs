@@ -33,6 +33,12 @@ for(const folder of ["src","runtime/lua"]){
      source=lines.join("\n");
    }
    if(name==="src/Modules/Main.lua")source=source.replace("pairsYield(data.uniques)","pairsYield({})").replace("pairsYield(data.rares)","pairsYield({})");
+   if(name==="runtime/lua/dkjson.lua")source=source.replace("local _ENV = nil","local table=table; local _ENV = nil");
+   // Export PoB's hit modifiers without changing the returned damage.
+   if(name==="src/Modules/CalcOffence.lua"){
+     const anchor='local more = skillModList:More(cfg, unpack(modNames))';
+     source=source.replace(anchor,anchor+'\n output[damageType.."PlannerInc"]=(inc-1)*100\n output[damageType.."PlannerMore"]=(more-1)*100');
+   }
    files[name]=source;
    if(process.argv[4]){
      const target=path.join(process.argv[4],name);

@@ -35,7 +35,6 @@ math.atan2=math.atan
 jit={opt={start=function()end},os="Windows"}
 package.path="./?.lua;../runtime/lua/?.lua;../runtime/lua/?/init.lua"
 io.read=function() error("PoB initialization failed") end
-local log=print
 print=function()end
 dofile("HeadlessWrapper.lua")
 local json=require("dkjson")
@@ -61,23 +60,57 @@ build.mainSocketGroup=1
 build.buildFlag=true
 runCallback("OnFrame")
 
-local function output()
- local o=build.calcsTab.mainOutput
- local group=assert(build.skillsTab.socketGroupList[1])
- assert(#group.gemList==#gems and group.gemList[1].level==input.level,"Missing gems")
- for _,gem in ipairs(group.gemList) do assert(gem.gemData,"Unknown gem") end
- assert(build.calcsTab.mainEnv.player.mainSkill.activeEffect.grantedEffect.name==input.skill,"Wrong active skill")
- local enemy=build.calcsTab.mainEnv.enemy.modDB
- local resist={}
- for _,k in ipairs({"Fire","Cold","Lightning","Chaos"}) do
-  if (o[k.."SummedMaxBase"] or 0)>0 then
-   table.insert(resist,k.." "..enemy:Sum("BASE",nil,k.."Resist").."%")
-  end
+-- Select a named PoB stat set when the game exposes multiple damage parts.
+local active=build.calcsTab.mainEnv.player.mainSkill.activeEffect
+local effect=active.grantedEffect
+local group=assert(build.skillsTab.socketGroupList[1])
+assert(#group.gemList==#gems and group.gemList[1].level==input.level,"Missing gems")
+for _,gem in ipairs(group.gemList) do assert(gem.gemData,"Unknown gem") end
+assert(effect.name==input.skill,"Wrong active skill")
+local index=1
+if input.part then
+ local function key(s) return (s or ""):lower():gsub("[^%w]","") end
+ for i,set in ipairs(effect.statSets) do
+  if key(set.label)==key(input.part) then index=i; break end
  end
- return string.format("%.10f|%.10f|%.10f|%s",o.TotalDPS,o.AverageDamage,o.Speed,table.concat(resist,", "))
+ if input.partIndex>1 and index==1 and key(effect.statSets[1].label)~=key(input.part) then
+  error("Unknown skill part")
+ end
+ if index~=active.statSet.index then
+  group.gemList[1].statSet={[effect.id]=index}
+  build.buildFlag=true
+  runCallback("OnFrame")
+  active=build.calcsTab.mainEnv.player.mainSkill.activeEffect
+  assert(active.statSet.index==index,"Wrong skill part")
+ end
 end
-local result=output()
-log(result)
-return result
+local env=build.calcsTab.mainEnv
+local o=build.calcsTab.mainOutput
+local result={
+ part=effect.statSets[index].label,level=active.level,spell=(effect.statSets[index].baseFlags or {}).spell or false,
+ dps=o.TotalDPS or 0,dot=o.TotalDotDPS or 0,total=assert(o.CombinedDPS),
+ avg=o.AverageDamage,rate=o.Speed,base=o.PreEffectiveCritChance,crit=o.CritChance,
+ multi=o.CritMultiplier and o.CritMultiplier*100,chance=o.HitChance,
+ mana=o.ManaCost,manaRate=o.ManaPerSecondCost,duration=o.Duration,
+ hits={},dots={}
+}
+local function collect(h,hand)
+for _,k in ipairs({"Physical","Fire","Cold","Lightning","Chaos"}) do
+ if (h[k.."SummedMaxBase"] or 0)>0 or (h[k.."Max"] or 0)>0 or (h[k.."Dot"] or 0)>0 then
+  table.insert(result.hits,{kind=k,hand=hand,inc=h[k.."PlannerInc"],more=h[k.."PlannerMore"],low=h[k.."SummedMinBase"],high=h[k.."SummedMaxBase"],
+   min=h[k.."Min"],max=h[k.."Max"],avg=h[k.."HitAverage"],crit=h[k.."CritAverage"],
+   factor=h[k.."EffMult"],dot=h[k.."Dot"],dotFactor=h[k.."DotEffMult"],
+   resist=k~="Physical" and env.enemy.modDB:Sum("BASE",nil,k.."Resist") or nil})
+ end
+end
+end
+collect(o)
+if o.MainHand then collect(o.MainHand,"MH") end
+if o.OffHand then collect(o.OffHand,"OH") end
+for _,name in ipairs({"TotalDot","Poison","CausticGround","Ignite","BurningGround","Bleed","CorruptingBlood","Decay"}) do
+ local value=name=="TotalDot" and (o.TotalDot or 0) or o["Total"..name.."DPS"] or o[name.."DPS"]
+ if value and value>0 then table.insert(result.dots,{name=name,value=value}) end
+end
+return json.encode(result)
 end
 return plannerRun(false)

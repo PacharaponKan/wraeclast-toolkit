@@ -4341,17 +4341,64 @@ function initPlanner(){
     clearTimeout(watchdog);
     const key=job;
     job=null;
-    const [dps,avg,rate,resist]=raw?.split("|")||[];
-    const valid=[dps,avg,rate].every(v=>v&&Number.isFinite(+v)&&+v>=0);
+    let values;
+    try{values=JSON.parse(raw)}catch{}
+    const valid=values&&[values.dps,values.dot,values.total].every(v=>Number.isFinite(v)&&v>=0)&&Array.isArray(values.hits)&&Array.isArray(values.dots);
     if(!valid){engine?.terminate();engine=null}
     if(desired!==key){pump();return}
-    last={key,valid,dps:+dps,avg:+avg,rate:+rate,resist};
+    last={...values,key,valid};
     calculate();
   }
+  function showPoB(c){
+    const out=$("breakdown");
+    out.replaceChildren();
+    reportBox.replaceChildren();
+    $("effect-note").textContent="";
+    const fmt=n=>Number.isFinite(n)?number(n):"—";
+    function row(name,value,unit=""){
+      if(value==null)return;
+      const line=add(out,"div");
+      add(line,"span",name);
+      add(line,"b",typeof value==="number"?fmt(value)+unit:value);
+    }
+    const names={TotalDot:tx("DoT จากสกิล","Skill DoT"),Poison:"Poison",Ignite:"Ignite",Bleed:"Bleed",Decay:"Decay",BurningGround:"Burning Ground",CausticGround:"Caustic Ground",CorruptingBlood:"Corrupting Blood"};
+    row("Hit DPS",c.dps);
+    for(const dot of c.dots)row("↳ "+(names[dot.name]||dot.name),dot.value," DPS");
+    row("DoT DPS",c.dot);
+    row(tx("DPS รวม","Combined DPS"),c.total);
+    row(tx("เลเวลจริง","Effective level"),c.level);
+    row(tx("ดาเมจเฉลี่ย","Average damage"),c.avg);
+    row(c.spell?tx("อัตราร่าย","Cast rate"):tx("อัตราโจมตี","Attack rate"),c.rate,"/s");
+    row(tx("โอกาสปะทะ","Hit chance"),c.chance,"%");
+    row(tx("โอกาสคริ","Crit chance"),c.base,"%");
+    row(tx("โอกาสคริสุทธิ","Effective crit chance"),c.crit,"%");
+    row(tx("ตัวคูณคริ","Crit multiplier"),c.multi,"%");
+    row(tx("มานาต่อครั้ง","Mana cost"),c.mana);
+    row(tx("มานาต่อวินาที","Mana per second"),c.manaRate);
+    row(tx("ระยะเวลา","Duration"),c.duration," s");
+    const resistance=[];
+    for(const h of c.hits){
+      const type=(h.hand?h.hand+" · ":"")+h.kind;
+      if(h.resist!=null)resistance.push(type+" "+fmt(h.resist)+"%");
+      if(h.high>0)row(type+tx(" · ฐาน"," · Base"),fmt(h.low)+" – "+fmt(h.high));
+      if(h.max>0){
+        row(type+" · Increased",h.inc,"%");row(type+" · More",h.more,"%");
+        row(type+" · Hit",fmt(h.min)+" – "+fmt(h.max));
+        row(type+tx(" · ฮิตเฉลี่ย"," · Average hit"),h.avg);
+        row(type+tx(" · คริเฉลี่ย"," · Average crit"),h.crit);
+        row(type+" · Hit ×",h.factor);
+      }
+      if(h.dot>0){row(type+" · DoT",h.dot," DPS");row(type+" · DoT ×",h.dotFactor)}
+    }
+    $("total").textContent=fmt(c.total)+" DPS · PoB2";
+    statusPoB.textContent=[c.part,"Hit "+fmt(c.dps),"DoT "+fmt(c.dot)].filter(Boolean).join(" · ")+
+      (resistance.length?"\n"+tx("ต้านทานพื้นฐานศัตรู ","Enemy base resistance ")+resistance.join(", "):"");
+    scopeHint.textContent=tx("PoB2 ใช้ศัตรูเริ่มต้นและส่วนสกิลที่เลือก ค่าปรับเองและรายการม็อดของ Toolkit ใช้กับสูตรสำรองเท่านั้น","PoB2 uses its default enemy and selected skill part. Manual adjustments and Toolkit modifier lists apply to the fallback only.");
+  }
   function usePoB(){
-    const local=$("total").textContent;
-    const payload=(location.hash.startsWith("#planner")||location.hash==="#character")&&attack&&cl.value&&location.protocol.startsWith("http")&&{
-      skill:attack.name,level:attack.lv,character:+byId("ch-level").value||1,
+    const manual=parts.value==="manual";
+    const payload=(location.hash.startsWith("#planner")||location.hash==="#character")&&attack&&!manual&&cl.value&&location.protocol.startsWith("http")&&{
+      skill:attack.name,level:attack.lv,part:attack.model.parts[parts.value]?.name,partIndex:Number(parts.value)+1,character:+byId("ch-level").value||1,
       base:cl.value,asc:asc.value,
       links:sourceControls.support.check.checked?attack.links.map(x=>x[0]):[],
       nodes:sourceControls.tree.check.checked?[...chosen]:[],
@@ -4365,18 +4412,16 @@ function initPlanner(){
       if(key&&last?.key!==key)timer=setTimeout(pump,300);
     }
     if(!key){
-      statusPoB.textContent=attack?tx("Toolkit · เลือกคลาสและเปิดเว็บออนไลน์เพื่อใช้ PoB2","Toolkit · Select a class and use the online planner for PoB2"):"";
+      statusPoB.textContent=manual?"Toolkit":attack?tx("Toolkit · เลือกคลาสและเปิดเว็บออนไลน์เพื่อใช้ PoB2","Toolkit · Select a class and use the online planner for PoB2"):"";
     }else if(last?.key!==key){
       source="Toolkit · PoB2…";
       statusPoB.textContent=tx("กำลังคำนวณ PoB2 · แสดงค่า Toolkit ชั่วคราว","Calculating PoB2 · Showing Toolkit temporarily");
-    }else if(!last.valid||(!last.dps&&combat?.dot)){
+    }else if(!last.valid||(!last.total&&combat?.dot)){
       statusPoB.textContent=tx("Toolkit · PoB2 คำนวณบิลด์นี้ไม่ได้","Toolkit · PoB2 unavailable for this build");
     }else{
       source="PoB2";
-      combat={...combat,avg:last.avg,rate:last.rate,dps:last.dps};
-      $("total").textContent=number(last.dps)+" Hit DPS · PoB2";
-      statusPoB.textContent=(last.resist?tx("ต้านทานพื้นฐานศัตรู ","Enemy base resistance ")+last.resist+"\n":"")+
-        tx("PoB2 ใช้สกิลหลักและค่าเริ่มต้นของศัตรู · ค่าปรับเองและรายละเอียดด้านล่างใช้ Toolkit","PoB2 uses the primary skill and default enemy. Overrides and breakdown use Toolkit")+" · "+local;
+      combat=last;
+      showPoB(last);
     }
     treeMeter();
   }
@@ -4937,7 +4982,7 @@ let importedStats;
     const gear=k=>totals.find(t=>t.label===k)?.sources.length?stats[k]:null;
     const names=tx("โบนัสจากอุปกรณ์","Equipment bonuses");
     headline.textContent=attack?$("attack").selectedOptions[0]?.textContent:tx("ดาเมจอาวุธ","Weapon damage");
-    resultTitle.textContent=tx("รายละเอียดการคำนวณ · Toolkit","Calculation breakdown · Toolkit");
+    resultTitle.textContent=tx("รายละเอียดการคำนวณ","Calculation breakdown")+" · "+source;
     lineItems.replaceChildren();
     function group(label){
       const el=add(lineItems,"div");el.className="rail-group";
@@ -4966,7 +5011,8 @@ let importedStats;
     hit(tx("ตัวคูณคริ","Crit Multiplier"),c.multi,null,"%");
     hit(tx("โอกาสปะทะ","Hit Chance"),c.chance,null,"%");
     hit(source==="PoB2"?"PoB2 Hit DPS":source==="Toolkit"?"Toolkit Hit DPS":"Hit DPS · PoB2…",c.dps,"#ffdc98");
-    if(c.dot)hit("DoT DPS · Toolkit",c.dot);
+    if(c.dot||source==="PoB2")hit("DoT DPS",c.dot);
+    if(source==="PoB2")hit(tx("DPS รวม","Combined DPS"),c.total,"#ffdc98");
     const D=guardStats;
     const durability=group(tx("การป้องกันโดยประมาณ","Estimated defence"));
     durability("eHP · "+D.kind,D.valid&&!(D.ci&&D.idx===4)?Math.floor(D.ehp):null,gold);
