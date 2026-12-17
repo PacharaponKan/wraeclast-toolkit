@@ -4263,7 +4263,7 @@ const socketDeck=(()=>{
     groups[editing<0?groups.length:editing]=row.filter(Boolean);save();
   };
   function reserved(){return skillRows().reduce((sum,{model,lv})=>sum+Number(model.reservations?.[lv]??model.spirit??0),0);}
-  draw();return {card,equippedSkills,passiveSkills,nameLabel,setupLevels,reserved};
+  draw();return {card,equippedSkills,passiveSkills,nameLabel,setupLevels,reserved,skillRows};
 })();
 
 
@@ -4343,7 +4343,7 @@ function initPlanner(){
     job=null;
     let values;
     try{values=JSON.parse(raw)}catch{}
-    const valid=values&&[values.dps,values.dot,values.total].every(v=>Number.isFinite(v)&&v>=0)&&Array.isArray(values.hits)&&Array.isArray(values.dots);
+    const valid=values?.defence?.max?.length===5&&values.defence.resist?.length===4&&[values.dps,values.dot,values.total].every(v=>Number.isFinite(v)&&v>=0)&&Array.isArray(values.hits)&&Array.isArray(values.dots);
     if(!valid){engine?.terminate();engine=null}
     if(desired!==key){pump();return}
     last={...values,key,valid};
@@ -4396,13 +4396,18 @@ function initPlanner(){
     scopeHint.textContent=tx("PoB2 ใช้ศัตรูเริ่มต้นและส่วนสกิลที่เลือก ค่าปรับเองและรายการม็อดของ Toolkit ใช้กับสูตรสำรองเท่านั้น","PoB2 uses its default enemy and selected skill part. Manual adjustments and Toolkit modifier lists apply to the fallback only.");
   }
   function usePoB(){
-    const manual=parts.value==="manual";
-    const payload=(location.hash.startsWith("#planner")||location.hash==="#character")&&attack&&!manual&&cl.value&&location.protocol.startsWith("http")&&{
-      skill:attack.name,level:attack.lv,part:attack.model.parts[parts.value]?.name,partIndex:Number(parts.value)+1,character:+byId("ch-level").value||1,
-      base:cl.value,asc:asc.value,
-      links:sourceControls.support.check.checked?attack.links.map(x=>x[0]):[],
-      nodes:sourceControls.tree.check.checked?[...chosen]:[],
-      items:[...(sourceControls.gear.check.checked?totals.gear||[]:[])].map(([slot,g])=>[slot,g.raw])
+    const manual=attack&&parts.value==="manual";
+    const main=attack&&!manual;
+    const enabled=k=>!main||sourceControls[k].check.checked;
+    const links=g=>enabled("support")?g.links.map(x=>x[0]):[];
+    const payload=(location.hash.startsWith("#planner")||location.hash==="#character")&&cl.value&&location.protocol.startsWith("http")&&{
+      ...(main?{skill:attack.name,level:attack.lv,part:attack.model.parts[parts.value]?.name,partIndex:Number(parts.value)+1}:{}),
+      character:+byId("ch-level").value||1,base:cl.value,asc:asc.value,
+      links:main?links(attack):[],
+      buffs:socketDeck.skillRows().filter(g=>g.id!==attack?.id&&(g.model.reservations?.[g.lv]??g.model.spirit)>0)
+        .map(g=>({skill:g.name,level:g.lv,links:links(g)})),
+      nodes:enabled("tree")?[...chosen]:[],
+      items:[...(enabled("gear")?totals.gear||[]:[])].map(([slot,g])=>[slot,g.raw])
     };
     const key=payload?JSON.stringify(payload):"";
     source="Toolkit";
@@ -4420,6 +4425,7 @@ function initPlanner(){
       statusPoB.textContent=tx("Toolkit · PoB2 คำนวณบิลด์นี้ไม่ได้","Toolkit · PoB2 unavailable for this build");
     }else{
       source="PoB2";
+      if(!main){statusPoB.textContent=tx("แถบสถิติใช้ PoB2 · ค่าโจมตีตามสกิลเริ่มต้น","PoB2 sidebar · Default active skill");treeMeter();return}
       combat=last;
       showPoB(last);
     }
@@ -4934,7 +4940,7 @@ let importedStats;
     const max=[maxPhys,...resist.map((n,i)=>(life+es*(i===3?.5:1))/(1-n/100))];
     const dr=Math.min(.9,arm/(arm+10*v("size")));
     const ehp=(idx?max[idx]:pool/(1-dr))/(1-override("avoid",core.avoid)/100);
-    dtitle.textContent=tx("ค่าสเตตัสและการป้องกัน","Character stats and defence");
+    dtitle.textContent=tx("การป้องกัน · สูตรสำรอง Toolkit","Defence · Toolkit fallback");
     df.forEach(([k,th,eng])=>dlabels[k].textContent=tx(th,eng));
     const names=["กายภาพ","ไฟ","น้ำแข็ง","สายฟ้า","เคออส"];
     damageKinds.forEach((k,i)=>dinputs.type.options[i].text=tx(names[i],k));
@@ -4973,12 +4979,13 @@ let importedStats;
     const stats=Object.fromEntries(totals.map(t=>[t.label,t.total]));
     expand.textContent=rail.classList.contains("expanded")?tx("ย่อสถิติ","Collapse stats"):tx("ดูสถิติอุปกรณ์","Show equipment stats");
     expand.setAttribute("aria-expanded",String(rail.classList.contains("expanded")));
-    const guardStats=guard(stats);
+    const live=desired&&last?.valid&&last.key===desired?last:null;
+    const guardStats=live?{...live.defence,valid:true}:guard(stats);
     let gearNote=$("gear-effects");if(!gearNote){gearNote=add($("gear"),"div");gearNote.id="bp-gear-effects";gearNote.className="tree-bonus";}
     gearNote.replaceChildren();
     for(const v of gearEffects().items)add(gearNote,"div",totals.gear.get(v.slot).item.name+" · "+v.label+" "+v.value+" → "+(v.value+v.delta)+" (Passive)");
     gearNote.hidden=!gearNote.children.length;
-    const c=combat||{},fmt=v=>Number.isFinite(v)?number(v):"—";
+    const c=live||combat||{},fmt=v=>Number.isFinite(v)?number(v):"—";
     const gear=k=>totals.find(t=>t.label===k)?.sources.length?stats[k]:null;
     const names=tx("โบนัสจากอุปกรณ์","Equipment bonuses");
     headline.textContent=attack?$("attack").selectedOptions[0]?.textContent:tx("ดาเมจอาวุธ","Weapon damage");
@@ -5003,7 +5010,7 @@ let importedStats;
       modePick.options[1].text=tx("ข้อมูลนำเข้า PoB","PoB snapshot");
       if(modePick.value==="snapshot"){headline.textContent="PoB";snapshotRows(group);return;}
     }
-    const hit=group();
+    const hit=group(live?"PoB2":source);
     hit(tx("ดาเมจเฉลี่ย","Average Damage"),c.avg);
     hit(c.spell?tx("อัตราร่าย","Cast Rate"):tx("อัตราโจมตี","Attack Rate"),c.rate);
     hit(tx("โอกาสคริ","Crit Chance"),c.base,null,"%");
@@ -5014,23 +5021,23 @@ let importedStats;
     if(c.dot||source==="PoB2")hit("DoT DPS",c.dot);
     if(source==="PoB2")hit(tx("DPS รวม","Combined DPS"),c.total,"#ffdc98");
     const D=guardStats;
-    const durability=group(tx("การป้องกันโดยประมาณ","Estimated defence"));
-    durability("eHP · "+D.kind,D.valid&&!(D.ci&&D.idx===4)?Math.floor(D.ehp):null,gold);
+    const durability=group(live?tx("การป้องกัน · PoB2","Defence · PoB2"):tx("การป้องกัน · Toolkit","Defence · Toolkit"));
+    durability(live?"eHP":"eHP · "+D.kind,live?D.ehp:D.valid&&!(D.ci&&D.idx===4)?Math.floor(D.ehp):null,gold);
     const maxNames=["กายภาพ","ไฟ","น้ำแข็ง","สายฟ้า","เคออส"];
-    damageKinds.forEach((k,i)=>durability(tx("รับ"+maxNames[i]+"สูงสุด",k+" Max Hit"),D.valid&&!(D.ci&&i===4)?Math.floor(D.max[i]):null,["#e1dbcf","#ff974a",blue,"#e0da54","#ff69d3"][i]));
+    damageKinds.forEach((k,i)=>durability(tx("รับ"+maxNames[i]+"สูงสุด",k+" Max Hit"),D.valid&&!(D.ci&&i===4)&&Number.isFinite(D.max[i])?Math.floor(D.max[i]):null,["#e1dbcf","#ff974a",blue,"#e0da54","#ff69d3"][i]));
     if(D.ci)add(lineItems,"small",tx("ป้องกันเคออสสมบูรณ์","Chaos immune"));
-    const jump=add(lineItems,"a",tx("ปรับค่าป้องกัน","Edit defence"));jump.id="bp-def-link";jump.href="#planner/config";
-    jump.onclick=()=>setTimeout(()=>dbox.scrollIntoView({block:"center"}),130);
+    if(!live){const jump=add(lineItems,"a",tx("ปรับค่าป้องกัน","Edit defence"));jump.id="bp-def-link";jump.href="#planner/config";
+    jump.onclick=()=>setTimeout(()=>dbox.scrollIntoView({block:"center"}),130);}
     const attrs=group(tx("บิลด์และโบนัสจากของ","Build and gear"));
     attrs(tx("กำลัง","Strength"),D.strength,r);
     attrs(tx("ความคล่องแคล่ว","Dexterity"),D.dex,g);
     attrs(tx("ปัญญา","Intelligence"),D.int,b);
     const hp=group();
-    hp("Weapon DPS",gear("Weapon DPS"),gold);
+    hp("Weapon DPS",live?D.weapon:gear("Weapon DPS"),gold);
     hp(tx("พลังชีวิต","Life"),D.valid?D.life:null,r);
     hp(tx("เพิ่มชีวิต","Inc Life"),D.lifeInc,r,"%");
     hp(tx("สปิริต","Total Spirit"),D.spirit,gold);
-    hp(tx("สปิริตคงเหลือ","Free Spirit"),D.spirit-D.reserved,gold);
+    hp(tx("สปิริตคงเหลือ","Free Spirit"),live?D.free:D.spirit-D.reserved,gold);
     hp(tx("มานา","Total Mana"),D.mana,b);
     hp(tx("ฟื้นมานา/วิ","Mana Regen/s"),D.regen,b);
     hp(tx("โล่พลังงาน","Energy Shield"),D.valid?D.es:null,blue);
@@ -5045,7 +5052,7 @@ let importedStats;
     ["Fire","Cold","Lightning","Chaos"].forEach((k,i)=>res(tx("ต้านทาน"+["ไฟ","น้ำแข็ง","สายฟ้า","เคออส"][i],k+" Resistance"),D.valid&&!(D.ci&&i===3)?D.resist[i]:null,["#ff974a",blue,"#e0da54","#ff69d3"][i],"%"));
     group()(tx("ความเร็วเคลื่อนที่","Movement Modifier"),D.move,null,"%");
     group()(tx("รัศมีอิทธิพล","Presence Radius"),D.presence,null," m");
-    add(lineItems,"footer",tx("— ไม่มีข้อมูล · ค่าประมาณจากบิลด์","— No data · Estimated from build"));
+    add(lineItems,"footer",live?tx("PoB2 · ศัตรูเริ่มต้น · — ไม่มีข้อมูล","PoB2 · Default enemy · — unavailable"):tx("— ไม่มีข้อมูล · ค่าประมาณจากบิลด์","— No data · Estimated from build"));
   }
   function calculate(preview=false){
     combat=null;

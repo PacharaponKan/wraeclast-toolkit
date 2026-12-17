@@ -19,9 +19,9 @@ GitHub อาจหยุดงานตามเวลาถ้าคลัง�
 
 ## Automatic PoB2 DPS
 
-The planner automatically calculates combined DPS, hit and damage over time for the selected stat set in a reusable Wasmoon worker after a build change. Toolkit supplies the temporary estimate and fallback. The worker resets the PoB build between runs. The input stays in the browser. It uses the primary skill group, default PoB configuration, English gear auto-equipped by PoB and allocated node IDs. Custom mitigation, manual overrides, unmatched skill parts, quality, additional skill groups and passive choices are not mirrored. Hit DPS excludes DoT.
+The planner automatically calculates combined DPS, hit and damage over time for the selected stat set in a reusable Wasmoon worker after a build change. Toolkit supplies the temporary estimate and fallback. The worker resets the PoB build between runs. The input stays in the browser. It uses the primary skill group, default PoB configuration, English gear auto-equipped by PoB and allocated node IDs. Custom mitigation, manual overrides, unmatched skill parts, quality, non-reserving secondary skill groups and passive choices are not mirrored. Hit DPS excludes DoT.
 
-Pages checks out the same PoB2 revision as the tree. pack.cjs adapts Lua syntax and omits the item browser preload. bridge.lua supplies compatibility functions for Lua 5.4 and uses HeadlessWrapper. Seven fixtures and two repeated runs check hit scaling, weapon breakdowns, Ignite, separate Essence Drain stat sets and build isolation. CombinedDPS and TotalDotDPS come directly from PoB. Separate stat sets are not added together. A failed build prevents deployment. See pob-licenses.txt on the deployed site for notices.
+Pages checks out the same PoB2 revision as the tree. pack.cjs adapts Lua syntax and omits the item browser preload. bridge.lua supplies compatibility functions for Lua 5.4 and uses HeadlessWrapper. Eleven fixtures and two repeated runs check hit scaling, weapon breakdowns, Ignite, separate Essence Drain stat sets, defence, armour swaps, passive allocation, Spirit reservation and build isolation. CombinedDPS and TotalDotDPS come directly from PoB. Separate stat sets are not added together. A failed build prevents deployment. See pob-licenses.txt on the deployed site for notices.
 
 Local build with a PoB2 checkout in ../pob-engine
 
@@ -30,3 +30,5 @@ Local build with a PoB2 checkout in ../pob-engine
     node check-engine.cjs ../stage-pob
 
 For a native reference, pass a clean third directory to pack.cjs, save a fixture as request.json in its src subdirectory, then run bridge.lua from there with Lua 5.4 and CI=true.
+
+The live sidebar reads PoB2 character outputs including TotalEHP, per-type MaximumHitTaken and SpiritUnreserved. It uses the default enemy and supports a build with no selected skill. The manual defence controls apply only to Toolkit fallback. An imported snapshot remains separate.

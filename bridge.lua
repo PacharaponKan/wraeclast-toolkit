@@ -53,9 +53,14 @@ for _,pair in ipairs(input.items) do
  assert(build.itemsTab.displayItem,"unknown item")
  build.itemsTab:AddDisplayItem()
 end
-local gems={input.skill.." "..input.level.."/0 1"}
-for _,name in ipairs(input.links) do table.insert(gems,name.." 1/0 1") end
-build.skillsTab:PasteSocketGroup(table.concat(gems,"\n"))
+local function socket(skill)
+ local gems={skill.skill.." "..skill.level.."/0 1"}
+ for _,name in ipairs(skill.links or {}) do table.insert(gems,name.." 1/0 1") end
+ build.skillsTab:PasteSocketGroup(table.concat(gems,"\n"))
+ return gems
+end
+local gems=input.skill and socket(input)
+for _,other in ipairs(input.buffs or {}) do socket(other) end
 build.mainSocketGroup=1
 build.buildFlag=true
 runCallback("OnFrame")
@@ -63,12 +68,15 @@ runCallback("OnFrame")
 -- Select a named PoB stat set when the game exposes multiple damage parts.
 local active=build.calcsTab.mainEnv.player.mainSkill.activeEffect
 local effect=active.grantedEffect
-local group=assert(build.skillsTab.socketGroupList[1])
+local group=build.skillsTab.socketGroupList[1]
+if gems then
+assert(group,"Missing group")
 assert(#group.gemList==#gems and group.gemList[1].level==input.level,"Missing gems")
 for _,gem in ipairs(group.gemList) do assert(gem.gemData,"Unknown gem") end
 assert(effect.name==input.skill,"Wrong active skill")
+end
 local index=1
-if input.part then
+if gems and input.part then
  local function key(s) return (s or ""):lower():gsub("[^%w]","") end
  for i,set in ipairs(effect.statSets) do
   if key(set.label)==key(input.part) then index=i; break end
@@ -86,7 +94,25 @@ if input.part then
 end
 local env=build.calcsTab.mainEnv
 local o=build.calcsTab.mainOutput
+local player=env.player
+local hand=o.MainHand or {}
+local weapon=player.weaponData1
+local defence={
+ strength=o.Str,dex=o.Dex,int=o.Int,life=o.Life,lifeInc=o["Spec:LifeInc"],
+ mana=o.Mana,regen=o.ManaRegenRecovery or o.ManaRegen,
+ spirit=o.Spirit,free=o.SpiritUnreserved,reserved=o.SpiritReserved,
+ es=o.EnergyShield,arm=o.Armour,eva=o.Evasion,evade=o.EvadeChance,
+ block=o.BlockChance,dr=o.PhysicalDamageReduction,accuracy=hand.Accuracy or o.Accuracy,
+ move=o.EffectiveMovementSpeedMod and (o.EffectiveMovementSpeedMod-1)*100,
+ presence=o.PresenceRadiusMetres,weapon=weapon and weapon.TotalDPS,
+ ci=o.ChaosInoculation,ehp=o.TotalEHP,max={},resist={},
+}
+for i,k in ipairs({"Physical","Fire","Cold","Lightning","Chaos"}) do
+ defence.max[i]=o[k.."MaximumHitTaken"] or false
+ if i>1 then defence.resist[i-1]=o[k.."Resist"] or false end
+end
 local result={
+ defence=defence,
  part=effect.statSets[index].label,level=active.level,spell=(effect.statSets[index].baseFlags or {}).spell or false,
  dps=o.TotalDPS or 0,dot=o.TotalDotDPS or 0,total=assert(o.CombinedDPS),
  avg=o.AverageDamage,rate=o.Speed,base=o.PreEffectiveCritChance,crit=o.CritChance,

@@ -83,5 +83,49 @@
       "Ignite II"
     ],
     "items": []
+  },
+  {
+    "base": "Ranger",
+    "character": 50,
+    "nodes": [],
+    "items": [],
+    "links": []
+  },
+  {
+    "base": "Ranger",
+    "character": 50,
+    "nodes": [],
+    "items": [
+      [
+        "body",
+        "Rarity: Rare\nDoom Shell\nRusted Cuirass\n--------\n+50 to maximum Life\n+25% to Fire Resistance"
+      ]
+    ],
+    "links": []
+  },
+  {
+    "base": "Ranger",
+    "character": 50,
+    "nodes": [
+      13828
+    ],
+    "items": [],
+    "links": []
+  },
+  {
+    "base": "Witch",
+    "skill": "Fireball",
+    "level": 10,
+    "character": 50,
+    "nodes": [],
+    "links": [],
+    "items": [],
+    "buffs": [
+      {
+        "skill": "Herald of Ice",
+        "level": 10,
+        "links": []
+      }
+    ]
   }
 ]
