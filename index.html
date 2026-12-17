@@ -1282,6 +1282,10 @@ html:lang(en) #ch-slots button span{font-size:11px}
 #bp-arrow input[type=checkbox]{accent-color:#eac179;width:17px;height:17px;flex:none}
 #bp-arrow>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:10px;margin-top:10px}
 #bp-arrow>div label{display:flex;flex-direction:column;justify-content:end;gap:5px;font-size:14px;color:#ccc6b9}
+#bp-arrow>div:has(input[type=checkbox]){display:flex;flex-wrap:wrap;gap:8px}
+#bp-arrow>div label:has(input[type=checkbox]){flex-direction:row;align-items:center;cursor:pointer;border:1px solid #49443a;padding:5px 9px;border-radius:6px}
+#bp-arrow details{margin-top:12px;border-top:1px solid #49443a;padding-top:9px;overflow-wrap:anywhere}
+#bp-arrow summary{color:#ebca90;cursor:pointer}#bp-arrow details small{color:#b9b3a8}#bp-arrow details p{margin:6px 0 10px}
 #bp-arrow [hidden]{display:none!important}#bp-arrow input.field{width:100%;min-width:0}
 #view-character :is(#sk-editor #sk-level,#bp-level){width:105px;flex:none}
 #view-character #bp-attack{width:100%;min-width:0;flex:1}
@@ -4212,11 +4216,87 @@ function initPlanner(){
     };
   }
   auto.onchange=()=>{plan.arrows[attack.name].auto=auto.checked;save();calculate();};
+let allocated=[];
+  const switches=add(panel,"div");
+  const sourceControls={};
+  for(const key of ["gear","tree","support"]){
+    const label=add(switches,"label"),check=add(label,"input"),text=add(label,"span");
+    check.type="checkbox";check.id="bp-use-"+key;
+    check.onchange=()=>{plan.arrows[attack.name][key]=check.checked;save();calculate();};
+    sourceControls[key]={check,text};
+  }
+  const ledger=add(panel,"details"),summary=add(ledger,"summary"),lines=add(ledger,"div");
+  function modifiers(ice){
+    const applied=[],skipped=[],inc={all:0,speed:0,elemental:0},flat={};
+    const enabled=k=>sourceControls[k].check.checked;
+    const types=["physical","cold","lightning","fire","chaos"];
+    const names={gear:tx("อุปกรณ์","Gear"),tree:tx("พาสซีฟ","Passives"),support:tx("หินเสริม","Supports")};
+    for(const key in names)sourceControls[key].text.textContent=names[key];
+    function read(label,raw,main=false){
+      for(const source of raw.split(/\r?\n/)){
+        let line=source.trim().replace(/\s*\((?:implicit|explicit|rune|crafted|augmented|enchant|โดยนัย)\)$/i,"").replace(/(\d)\([\d.]+[-–][\d.]+\)/g,"$1");
+        if(!line)continue;
+        const compact=line.replace(/\s+/g,"");
+        const thTypes={"กายภาพ":"Physical","ไฟ":"Fire","น้ำแข็ง":"Cold","สายฟ้า":"Lightning","เคออส":"Chaos","ธาตุ":"Elemental"};
+        const thFlat=compact.match(/^เสริมความเสียหาย(กายภาพ|ไฟ|น้ำแข็ง|สายฟ้า|เคออส)(\d+)ถึง(\d+)ให้กับการโจมตี(ด้วยธนู)?$/);
+        const thPct=compact.match(/^เพิ่ม(ความเร็วโจมตี|ความเสียหาย(?:กายภาพ|ไฟ|น้ำแข็ง|สายฟ้า|เคออส|ธาตุ|กระสุน|โจมตี)?)(ด้วยธนู|ด้วยการโจมตี)?(\d+)%$/);
+        if(thFlat)line="Adds "+thFlat[2]+" to "+thFlat[3]+" "+thTypes[thFlat[1]]+" Damage to Attacks";
+        if(thPct){
+          const t=thPct[1].replace("ความเสียหาย","");
+          const desc=t==="ความเร็วโจมตี"?"Attack Speed":t==="กระสุน"?"Projectile Damage":t==="โจมตี"?"Attack Damage":t?thTypes[t]+" Damage":"Damage";
+          line=thPct[3]+"% increased "+desc;
+        }
+        const match=line.match(/^Adds ([\d.]+) to ([\d.]+) (Physical|Cold|Lightning|Fire|Chaos) Damage to (?:Bow )?Attacks$/i);
+        const pct=line.match(/^(\d+(?:\.\d+)?)% (increased|reduced) (.+)$/i);
+        const stat=pct?.[3].toLowerCase();
+        let key;
+        if(match&&!main){
+          key=match[3].toLowerCase();
+          flat[key]=(flat[key]||0)+(+match[1]+ +match[2])/2;
+        }else if(pct){
+          if(main&&/^(attack speed|physical damage)$/.test(stat))continue;
+          if(/^(?:attack speed|attack speed with bows|bow attack speed)$/.test(stat))key="speed";
+          if(/^(?:damage|attack damage|projectile damage|bow damage|damage with bows|damage with bow skills|attack damage with bows|projectile attack damage)$/.test(stat))key="all";
+          for(const t of [...types,"elemental"])if(new RegExp("^"+t+" (?:attack )?damage(?: with (?:attacks|bows|bow skills|attack skills))?$").test(stat))key=t;
+          if(key)inc[key]=(inc[key]||0)+Number(pct[1])*(pct[2]==="reduced"?-1:1);
+        }
+        if(key)applied.push([label,source.trim()]);
+        else if(!/^(?:adds .+ damage$|(?:physical|elemental|cold|fire|chaos|lightning) damage:|critical hit chance:|attacks per second:)/i.test(line)&&/damage|attack speed|critical|projectile|ความเสียหาย|ความเร็วโจมตี/i.test(line)&&!/\bLevel of all\b/i.test(line))skipped.push([label,line]);
+      }
+    }
+    if(enabled("gear"))for(const [slot,{item,raw}] of totals.gear||[])read(names.gear+" · "+item.name,raw,slot==="main");
+    if(enabled("tree"))for(const n of allocated)read(names.tree+" · "+n.name,n.stats||"");
+    let more=1;
+    if(enabled("support")){
+      const gems=new Set(attack.supports);
+      const mastery=(ice?"Cold":"Lightning")+" Mastery";
+      for(const gem of gems){
+        let effect;
+        if(/^Rapid Attacks (I|II)$/.test(gem)&&!(gem==="Rapid Attacks I"&&gems.has("Rapid Attacks II"))){
+          const speed=gem.endsWith("II")?20:15;
+          inc.speed+=speed;effect="+"+speed+"% increased Attack Speed";
+        }else if(/^Elemental Armament (I|II)$/.test(gem)&&!(gem==="Elemental Armament I"&&gems.has("Elemental Armament II"))){
+          const amount=gem.endsWith("II")?25:20;
+          more=1+amount/100;effect=amount+"% more Elemental Attack Damage";
+        }else if(gem===mastery&&auto.checked)effect="+1 Lv.";
+        (effect?applied:skipped).push([names.support,gem+(effect?" · "+effect:"")]);
+      }
+    }
+    summary.textContent=tx("ที่มาของค่า","Modifier sources")+" · "+applied.length+tx(" ใช้แล้ว / "," applied / ")+skipped.length+tx(" ไม่รวม"," excluded");
+    lines.replaceChildren();
+    for(const [group,title] of [[applied,tx("นำมาคำนวณ","Applied")],[skipped,tx("ยังไม่รวมในสูตรนี้","Excluded")]]){
+      if(group.length)add(lines,"strong",title);
+      for(const [name,value] of group){const p=add(lines,"p");add(p,"small",name);add(p,"div",value);}
+    }
+    add(lines,"small",tx("ตรวจเฉพาะม็อดที่รู้จักจากข้อความอังกฤษและไทยบางรูปแบบ ใช้ค่าบนอาวุธรวมม็อดเฉพาะชิ้นแล้ว กรอกเฉพาะโบนัสเพิ่มเติมในตั้งค่า เลเวลแยกตามตัวเลือกด้านบน","Scans recognized English and Thai modifiers. Weapon values include local modifiers. Enter only additional bonuses in Config. Levels use the separate option above."));
+    return {flat,inc,more};
+  }
   function prepareArrow(){
     panel.hidden=!arrowData[attack?.name]||attack.id.startsWith("item:");
     $("legacy-note").hidden=!panel.hidden;if(panel.hidden)return;
     const opts=plan.arrows[attack.name]??={};
     auto.checked=!!opts.auto;
+    for(const key in sourceControls)sourceControls[key].check.checked=opts[key]!==false;
     for(const id in labels)$(id).value=opts[id]??0;
   }
   function arrowEstimate(note){
@@ -4227,8 +4307,11 @@ function initPlanner(){
     labels.resist.textContent=tx("ต้าน","Enemy ")+element+tx(" (%)"," resistance (%)");
     labels.quality.textContent=tx("คุณภาพ (%)","Quality (%)");
     $("quality").parentElement.hidden=!ice;
+    const mods=modifiers(ice);
     const sources=[];
-    if(auto.checked)for(const {raw,item} of totals.gear?.values()||[]){
+    const mastery=(ice?"Cold":"Lightning")+" Mastery";
+    if(auto.checked&&sourceControls.support.check.checked&&attack.supports.includes(mastery))sources.push([mastery,1]);
+    if(auto.checked&&sourceControls.gear.check.checked)for(const {raw,item} of totals.gear?.values()||[]){
       for(const line of raw.split(/\r?\n/)){
         const m=line.trim().replace(/\s*\([^)]*\)\s*$/,"").match(/^\+(\d+)\s*(?:to (?:the )?level of all (?:(projectile|attack|bow|cold|lightning|elemental) )?skills|(?:ต่อ)?เลเวล(?:ของ)?สกิล\s*(กระสุน|โจมตี|ธนู|น้ำแข็ง|สายฟ้า|ธาตุ)?\s*ทั้งหมด)$/i);
         if(!m)continue;
@@ -4248,24 +4331,31 @@ function initPlanner(){
     }
     if([...params.map(x=>x[0]),"element","resist",...(ice?["quality"]:[])].some(id=>$(id).value===""||!$(id).validity.valid))return;
     const val=id=>+$(id).value;
-    const support=attack.supports.includes("Rapid Attacks II")?20:0;
-    const rate=weapon.aps*attack.info.speed/100*(1+(val("speed")+support)/100);
-    const scale=percent/100/weapon.aps*val("more");
-    const inc=1+val("inc")/100;
-    const converted=(weapon.physical*.8+weapon[type])*scale*Math.max(0,inc+val("element")/100);
-    const other=(weapon.total-weapon.physical*.8-weapon[type])*scale*inc;
+    const rate=weapon.aps*attack.info.speed/100*Math.max(0,1+(val("speed")+mods.inc.speed)/100);
+    const scale=percent/100*val("more");
+    const baseHit=k=>weapon[k]/weapon.aps+(mods.flat[k]||0);
+    const transfer=baseHit("physical")*.8;
+    function damage(k){
+      const elemental=["lightning","cold","fire","elemental"].includes(k);
+      const amount=baseHit(k)+(k===type?transfer:k==="physical"?-transfer:0);
+      const inc=val("inc")+mods.inc.all+(k==="elemental"?0:mods.inc[k]||0)+(elemental?mods.inc.elemental:0)+(k===type?val("element"):0);
+      return amount*scale*Math.max(0,1+inc/100)*(elemental?mods.more:1);
+    }
+    const converted=damage(type);
+    const other=damageTypes.reduce((sum,[k])=>sum+(k===type?0:damage(k)),0);
     const hit=val("hit")/100*(1+val("crit")/100*(val("multi")/100-1));
     const raw=(converted+other)*rate*hit;
     const result=(converted*(1-val("resist")/100)+other)*rate*hit;
     const row=(title,v)=>{const line=add($("breakdown"),"div");add(line,"span",title);add(line,"b",number(v));};
     add(note,"span"," · "+percent+"% Weapon Damage · "+attack.info.speed+"% Attack Speed");
     if(auto.checked)add(note,"span",tx(" · นับเฉพาะม็อดเพิ่มเลเวลที่อ่านได้ ตรวจรายชื่อของด้านบน"," · Only recognized level modifiers are included. Check the gear list above."));
-    if(support)add(note,"span"," · Rapid Attacks II (+20% IAS)");
+
     if(ice)add(note,"span"," · Chill magnitude +"+number(val("quality")*1.5)+"%");
     row(tx("เลเวลจริง","Effective level"),lv);
-    row(tx("กายภาพ → ","Physical → ")+element+" (80%)",weapon.physical*.8/weapon.aps*percent/100);
+    row(tx("กายภาพ → ","Physical → ")+element+" (80%)",transfer*percent/100);
     row(element+tx(" ต่อฮิตก่อนต้าน"," per hit before resistance"),converted);
     row(tx("ชนิดอื่นต่อฮิต","Other damage per hit"),other);
+    row(tx("เฉลี่ยต่อการยิงหลังต้าน","Average per attack after resistance"),(converted*(1-val("resist")/100)+other)*hit);
     row(tx("ครั้งต่อวินาที","Attacks per second"),rate);
     const mana=arrowData[attack.name][lv];
     if(mana!=null)row(tx("มานาพื้นฐานต่อวินาที","Base mana per second"),mana*rate);
@@ -4378,7 +4468,7 @@ function initPlanner(){
     $("points").textContent=(chosen.size-ascPoints)+" Passive · "+ascPoints+" Ascendancy";
     $("hint").hidden=true;
     $("undo").disabled=!history.length;$("clear").disabled=!chosen.size;
-    plan.paths[profile()]=[...chosen];save();inspect(null);
+    plan.paths[profile()]=[...chosen];save();allocated=[...chosen].map(id=>nodes.get(id)).filter(Boolean);calculate();inspect(null);
   }
   $("allocate").onclick=()=>{
     if(!selected||!origin)return;
