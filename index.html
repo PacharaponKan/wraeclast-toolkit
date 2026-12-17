@@ -1301,7 +1301,63 @@ html:lang(en) #ch-slots button span{font-size:11px}
 #sk-list .sk-primary small,#sk-equipment .sk-primary small{color:var(--gold);font-size:12px}
 
 </style>
-</head>
+<style>#planner #bp-overview{display:none}
+#planner :is(#bp-rail,.bp-stack)[hidden]{display:none!important}
+#planner:is([data-panel=overview],[data-panel=config],[data-panel=calc]) .bp-layout{display:grid!important;grid-template-areas:none;grid-template-rows:auto;grid-template-columns:clamp(230px,20%,292px) minmax(0,1fr) minmax(0,1.12fr);gap:12px;align-items:start}
+#planner[data-panel=calc] .bp-layout{grid-template-columns:clamp(230px,20%,292px) minmax(0,1.45fr) minmax(0,1fr)}
+.bp-stack{display:flex;flex-direction:column;min-width:0;gap:12px}
+#planner .bp-stack>.ch-panel{padding:14px;min-width:0;margin:0}
+#bp-rail{background:#0d0e0e;border:1px solid #433e35;border-radius:6px;padding:9px 12px 11px;position:sticky;top:10px;max-height:calc(100dvh - 20px);overflow:auto;scrollbar-width:thin;min-width:0;font:15px/1.32 Arial,Tahoma,sans-serif;font-variant-numeric:tabular-nums;color:#eee}
+#bp-rail a{display:block;text-align:center;color:#edcb86;text-decoration:none;font-weight:600;overflow-wrap:anywhere;padding:3px 0 7px}
+#bp-rail a:hover{text-decoration:underline}
+.rail-group{padding:5px 0;border-top:1px solid #282925}
+.rail-group>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(26%,max-content);gap:7px;padding:1px 0}
+.rail-group>div:hover{background:#232420}
+.rail-group span{text-align:right}
+.rail-group b{font-weight:500;text-decoration:underline dotted #635d51;text-underline-offset:3px}
+.rail-group .empty{color:#898b8b;text-decoration:none}
+.rail-group small,#bp-rail footer{display:block;text-align:center;color:#bea978;font-size:12px;padding:3px}
+#bp-rail footer{color:#a5a5a0;line-height:1.45}
+#planner .bp-stack :is(.ch-head,p){margin-block:0 7px}
+#planner .bp-stack #bp-fields{gap:8px 12px;margin-bottom:10px}
+#planner .bp-stack #bp-fields label{font-size:13px;gap:3px}
+#planner .bp-stack #bp-fields input{height:37px}
+#planner .bp-stack #bp-arrow{padding:10px;margin:8px 0}
+#planner .bp-stack #bp-arrow>div{margin-top:7px;gap:7px}
+#planner .bp-stack #bp-arrow details{margin-top:7px;padding-top:6px}
+#planner .bp-stack #bp-arrow #bp-part{margin:7px 0 4px}
+#planner .bp-stack #bp-arrow small{font-size:12px;line-height:1.4}
+#planner .bp-stack #bp-breakdown div,#planner .bp-stack #bp-sources details{padding:6px 0;font-size:14px}
+#planner .bp-stack #bp-breakdown b{white-space:nowrap}
+#bp-results>strong{color:#f0ce92}
+#planner .bp-stack #bp-total{font-size:27px;line-height:1.3}
+#planner .bp-stack #bp-sources details{display:block}
+#planner .bp-stack .skill-grid{grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr))}
+@media(max-width:1150px){
+#planner:is([data-panel=overview],[data-panel=config],[data-panel=calc]) .bp-layout{grid-template-columns:236px minmax(0,1fr)}
+#bp-rail{grid-row:span 2}
+#planner .bp-stack{grid-column:2}
+}
+@media(max-width:740px){
+#planner:is([data-panel=overview],[data-panel=config],[data-panel=calc]) .bp-layout{display:flex!important;flex-direction:column;align-items:stretch}
+#bp-rail{position:static;max-height:none}
+#bp-rail>div+div{display:grid;grid-template-columns:1fr 1fr;gap:0 9px}
+#bp-rail footer{grid-column:1/-1}
+.rail-group>div{font-size:13px;gap:4px}
+#planner .bp-stack #bp-fields{grid-template-columns:1fr 1fr}
+}
+@media(max-width:480px){#bp-rail>div+div{display:block}.rail-group>div{font-size:15px}#bp-rail:not(.expanded) .rail-group:not(:first-child),#bp-rail:not(.expanded) footer{display:none}#bp-rail button{display:block;width:100%;background:#1d1c18;border:1px solid #453f33;padding:8px;color:#edd19a}}
+@media(min-width:481px){#bp-rail button{display:none}}
+#planner .bp-stack #bp-arrow #bp-part{display:block;width:100%;max-width:100%}
+#bp-arrow>small{display:block}
+#planner[data-panel=calc] #bp-adjust{display:none}
+#planner .bp-stack #bp-fields label{align-content:space-between}
+#planner .bp-stack #bp-fields{align-items:stretch}
+#planner #bp-hit-summary #bp-breakdown{max-height:none;overflow:visible}
+#planner .bp-stack #bp-math .sk-field{min-width:0}
+#planner .bp-stack #bp-attack{min-width:0}
+#planner .bp-stack #bp-total{color:#ffcf77}
+@media(min-width:1151px) and (max-width:1360px){#planner .bp-stack #bp-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}</style></head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="sr-only">
 <symbol id="mark" viewBox="0 0 40 44"><path d="m20 1 4.5 8 9.4 2.7-3.1 9.3 3.1 9.3-9.4 2.7-4.5 10-4.5-10-9.4-2.7 3.1-9.3-3.1-9.3 9.4-2.7Z"/><path d="m20 9 3 9 8 3-8 3-3 10-3-10-8-3 8-3Z"/><circle cx="20" cy="21" r="2"/></symbol>
@@ -4472,6 +4528,7 @@ let allocated=[];
     const netDot=inputs.dot.el.value!==""?extra("dot"):baseDot*(mods.mult.dot??1);
     const final=sum(data.map(d=>d[6]))+netDot;
     if(!Number.isFinite(final))return;
+    if(data.length||netDot)combat={spell,avg:sum(data.map(d=>d[5]))*hit,rate,base:baseCrit,crit,multi:100*(1+bonusCrit),chance,dps:final-netDot,dot:netDot};
     $("total").textContent=number(final)+" DPS";
     const table=add(reportBox,"table");table.hidden=!data.length;
     for(const [i,cells] of [[tx("ชนิด","Type"),tx("ฐาน","Base"),tx("หลังแปลง","Converted"),"Inc %","More ×","Hit","DPS"],...data].entries()){
@@ -4491,8 +4548,121 @@ let allocated=[];
     if(dot)stop(" DoT ใช้ฐานหลังลดดาเมจและตัวคูณ DoT ใส่ค่าสุทธิเพื่อแทนที่ ไม่มีการซ้อนสถานะ"," DoT uses mitigated base and DoT multipliers. Enter net DoT to replace it. No stacking.");
     add(note,"span",tx(" · ประมาณเฉพาะส่วนที่เลือก กำหนดรอบจริงเองสำหรับชาร์จ รีโหลด คูลดาวน์ ทริกเกอร์ และมินเนียน คิดการป้องกันเฉพาะ "," · Selected part estimate. Override rate for charges, reloads, cooldowns, triggers and minions. Mitigation applies only to ")+element);
   }
-    socketDeck.setupLevels(plan,row=>{attack=row;prepareArrow();save();calculate();});
+    const layout=app.querySelector(".bp-layout");
+  const rail=add(layout,"aside");rail.id="bp-rail";rail.translate=false;
+  const columns=[add(layout,"div"),add(layout,"div")];
+  columns.forEach(el=>el.className="bp-stack");
+  const primary=add(rail,"div"),headline=add(primary,"a"),lineItems=add(rail,"div");
+  headline.href="#planner/calc";
+  const resultGroup=add(layout,"section");resultGroup.className="ch-panel";resultGroup.id="bp-hit-summary";
+  const resultTitle=add(resultGroup,"strong");
+  const expand=add(rail,"button");
+    expand.onclick=()=>{rail.classList.toggle("expanded");drawRail()};
+  function arrange(page){
+    const special=["overview","config","calc"].includes(page);
+    if(!special)for(const col of columns)layout.append(...col.children);
+    columns.forEach(el=>el.hidden=!special);
+    rail.hidden=!special;
+    resultGroup.hidden=page!=="calc";
+    if(page==="calc")resultGroup.append($("breakdown"));
+    else $("total").after($("breakdown"));
+    if(!special)return;
+    const sections=page==="overview"?[["bp-gear","bp-detail"],["socket-panel","bp-tree"]]:
+      page==="config"?[["bp-config","bp-notes"],["bp-math"]]:[["bp-math"],["bp-hit-summary","bp-config","bp-detail"]];
+    for(const col of columns)layout.append(...col.children);
+    for(const el of layout.children)if(el!==rail&&!columns.includes(el))el.hidden=true;
+    sections.forEach((ids,i)=>{for(const id of ids){const el=byId(id);el.hidden=false;columns[i].append(el);}});
+    columns.forEach(el=>el.hidden=false);
+  }
+  let combat;
+
+let importedStats;
+  const modePick=add(primary,"select");modePick.className="field";modePick.hidden=true;
+  modePick.setAttribute("aria-label","Stats source");
+  modePick.onchange=drawRail;
+  socketDeck.setupLevels(plan,row=>{attack=row;prepareArrow();save();calculate();});
+  document.addEventListener("bp-snapshot",e=>{
+    importedStats=e.detail;modePick.hidden=!importedStats?.size;modePick.value="live";drawRail();
+  });
+  function snapshotRows(group){
+    const red="#ff775b",green="#67ec89",blue="#8b9aff",gold="#ffcf65",pink="#ff69d3";
+    for(const rows of [
+      [["AverageDamage","Average Damage"],["Speed","Attack / Cast Rate"],["PreEffectiveCritChance","Crit Chance",null,"%"],["CritChance","Effective Crit Chance",null,"%"],["CritMultiplier","Crit Multiplier",null,"%",100],["HitChance","Hit Chance",null,"%"],["TotalDPS","Hit DPS"]],
+      [["Str","Strength",red],["Dex","Dexterity",green],["Int","Intelligence",blue]],
+      [["TotalEHP","Effective Hit Pool"],["PhysicalMaximumHitTaken","Phys Max Hit"],["ElementalMaximumHitTaken","Elemental Max Hit",gold],["ChaosMaximumHitTaken","Chaos Max Hit",pink]],
+      [["Spirit","Total Spirit",gold],["Life","Total Life",red],["LifeInc","%Inc Life",red,"%"],["Mana","Total Mana",blue],["ManaRegen","Mana Regen",blue]],
+      [["EnergyShield","Energy Shield","#6ac4ff"],["Armour","Armour"],["Evasion","Evasion Rating",green],["PhysicalDamageReduction","Phys. Damage Reduction",null,"%"]],
+      [["FireResist","Fire Resistance","#ff974a","%"],["ColdResist","Cold Resistance","#6ac4ff","%"],["LightningResist","Lightning Resistance","#e0da54","%"],["ChaosResist","Chaos Resistance",pink,"%"]],
+      [["MovementSpeedMod","Movement Modifier",null,"%",100],["PresenceRadius","Presence Radius",null,"m"]]
+    ]){
+      const show=group();
+      for(const [key,label,color,unit,factor=1] of rows){
+        const v=importedStats.get(key);
+        show(label,v?Number(v)*factor-(key==="MovementSpeedMod"?100:0):null,color,unit);
+      }
+    }
+    add(lineItems,"footer",tx("ค่าจาก PoB ตอนนำเข้า ไม่เปลี่ยนตามการแก้บิลด์","Imported PoB snapshot · independent of planner edits"));
+  }
+  function drawRail(){
+    const stats=Object.fromEntries(totals.map(t=>[t.label,t.total]));
+    expand.textContent=rail.classList.contains("expanded")?tx("ย่อสถิติ","Collapse stats"):tx("ดูสถิติอุปกรณ์","Show equipment stats");
+    expand.setAttribute("aria-expanded",String(rail.classList.contains("expanded")));
+    const c=combat||{},fmt=v=>Number.isFinite(v)?number(v):"—";
+    const gear=k=>totals.find(t=>t.label===k)?.sources.length?stats[k]:null;
+    const names=tx("โบนัสจากอุปกรณ์","Equipment bonuses");
+    headline.textContent=attack?$("attack").selectedOptions[0]?.textContent:tx("ดาเมจอาวุธ","Weapon damage");
+    resultTitle.textContent=tx("รายละเอียดการคำนวณ","Calculation breakdown");
+    lineItems.replaceChildren();
+    function group(label){
+      const el=add(lineItems,"div");el.className="rail-group";
+      if(label)add(el,"small",label);
+      return (title,value,color,unit="")=>{
+        const line=add(el,"div"),name=add(line,"span",title+":");
+        if(color)name.style.color=color;
+        const out=add(line,"b",fmt(value)+(Number.isFinite(value)?unit:""));
+        if(value<0)out.style.color="#ff7575";
+        if(!Number.isFinite(value))out.className="empty";
+      };
+    }
+    const r="#ff775b",g="#67ec89",b="#8b9aff",gold="#ffcf65",blue="#6ac4ff";
+    if(importedStats?.size){
+      if(!modePick.length)modePick.add(new Option("Planner","live"));
+      if(modePick.length===1)modePick.add(new Option("PoB","snapshot"));
+      modePick.options[0].text=tx("บิลด์ปัจจุบัน","Current build");
+      modePick.options[1].text=tx("ข้อมูลนำเข้า PoB","PoB snapshot");
+      if(modePick.value==="snapshot"){headline.textContent="PoB";snapshotRows(group);return;}
+    }
+    const hit=group();
+    hit(tx("ดาเมจเฉลี่ย","Average Damage"),c.avg);
+    hit(c.spell?tx("อัตราร่าย","Cast Rate"):tx("อัตราโจมตี","Attack Rate"),c.rate);
+    hit(tx("โอกาสคริ","Crit Chance"),c.base,null,"%");
+    hit(tx("โอกาสคริสุทธิ","Effective Crit Chance"),c.crit,null,"%");
+    hit(tx("ตัวคูณคริ","Crit Multiplier"),c.multi,null,"%");
+    hit(tx("โอกาสปะทะ","Hit Chance"),c.chance,null,"%");
+    hit("Hit DPS",c.dps,"#ffdc98");
+    if(c.dot)hit("DoT DPS",c.dot);
+    const attrs=group(names);
+    attrs(tx("กำลัง","Strength"),gear("Strength"),r);
+    attrs(tx("ความคล่องแคล่ว","Dexterity"),gear("Dexterity"),g);
+    attrs(tx("ปัญญา","Intelligence"),gear("Intelligence"),b);
+    const hp=group();
+    hp("Weapon DPS",gear("Weapon DPS"),gold);
+    hp(tx("พลังชีวิต","Life"),gear("Life"),r);
+    hp(tx("มานา","Mana"),gear("Mana"),b);
+    hp(tx("โล่พลังงาน","Energy Shield"),gear("Energy Shield"),blue);
+    const def=group();
+    def(tx("เกราะ","Armour"),gear("Armour"));
+    def(tx("การหลบหลีก","Evasion Rating"),gear("Evasion"),g);
+    const res=group();
+    ["Fire","Cold","Lightning","Chaos"].forEach((k,i)=>res(tx("ต้านทาน"+["ไฟ","น้ำแข็ง","สายฟ้า","เคออส"][i],k+" Resistance"),gear(k+" Res"),["#ff974a",blue,"#e0da54","#ff69d3"][i],"%"));
+    group()(tx("ความเร็วเคลื่อนที่","Movement Modifier"),gear("Move Speed"),null,"%");
+    add(lineItems,"footer",tx("— ไม่มีข้อมูล · ค่าอุปกรณ์ไม่รวมค่าพื้นฐานและโทษต้านทาน","— No data · Gear excludes base stats and resistance penalties"));
+  }
   function calculate(){
+    combat=null;
+    try{computeDamage();}finally{drawRail();}
+  }
+  function computeDamage(){
     const out=$("breakdown");out.replaceChildren();
     const base=totals[0]?.total||0;
     const info=attack?.info,percent=info?.damage[attack?.lv];
@@ -4514,6 +4684,9 @@ let allocated=[];
     }
     if(params.some(([id])=>!$(id).validity.valid||$(id).value==="")){$("total").textContent="ตรวจสอบตัวเลข";return;}
     const [effect,inc,more,speed,hit,crit,multi]=params.map(([id])=>+$(id).value);
+    if(base&&totals.bow?.aps){const rate=totals.bow.aps*(1+speed/100);
+      const avg=base/totals.bow.aps*effect/100*(1+inc/100)*more*hit/100*(1+(multi/100-1)*crit/100);
+      combat={avg,rate,base:crit,crit,multi,chance:hit,dps:avg*rate};}
     const factors=[["Weapon DPS",base],["ตัวคูณดาเมจสกิล",effect/100],["ดาเมจเพิ่ม",1+inc/100],["ดาเมจเพิ่มเติม",more],["ความเร็วโจมตี",1+speed/100],["โอกาสปะทะ",hit/100],["ผลเฉลี่ยคริติคอล",1+(multi/100-1)*crit/100]];
     if(info)factors.splice(2,0,["ความเร็วพื้นฐานสกิล",info.speed/100]);
     for(const [i,[name,value]] of factors.entries()){
@@ -4695,13 +4868,15 @@ let allocated=[];
     app.dataset.panel=panel[0];
     for(const a of tabs.children)if(a.dataset.panel===panel[0])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
     $("overview").hidden=panel[0]!=="overview";
+    for(const col of columns)layout.append(...col.children);
     for(const el of app.querySelector(".bp-layout").children)el.hidden=!panel[3].split(" ").includes(el.id.replace(/^bp-/,""));
+    arrange(panel[0]);drawRail();
     if(location.hash.startsWith("#planner/")&&app.hidden&&byId("pb-result").hidden===false)byId("pb-manual").click();
     if(location.hash.startsWith("#planner/")&&panel[0]!=="overview")requestAnimationFrame(()=>tabs.scrollIntoView({block:"start"}));
     paint();
   }
   new ResizeObserver(paint).observe(canvas);
-  document.addEventListener("toolkit-language",()=>inspect(selected));
+  document.addEventListener("toolkit-language",()=>{inspect(selected);drawRail()});
   window.addEventListener("hashchange",route);
   setup();route();
 }
@@ -5035,6 +5210,7 @@ function initPob(){
     const stats=byId("pb-stats");
     stats.replaceChildren();
     const values=new Map([...build.querySelectorAll("PlayerStat")].map(el=>[attr(el,"stat"),attr(el,"value")]));
+    document.dispatchEvent(new CustomEvent("bp-snapshot",{detail:values}));
     for(const [k,label,unit="",color] of [
       ["Life","Life","","#ff9595"],["Mana","Mana","","#97bafa"],["EnergyShield","ES"],["TotalEHP","eHP"],
       ["FireResist","Fire","%","#ff9c72"],["ColdResist","Cold","%","#89caff"],["LightningResist","Lightning","%","#ffdc70"],["ChaosResist","Chaos","%","#d799fc"],
@@ -5133,7 +5309,7 @@ function initPob(){
   byId("pb-remove").onclick=()=>{
     if(!toolkitConfirm("ลบบิลด์ PoB ที่นำเข้าออกจากเบราว์เซอร์นี้?"))return;
     try{localStorage.removeItem(key);}catch{msg.textContent="ลบข้อมูลไม่ได้";return;}
-    code.value=saved=msg.textContent="";
+    document.dispatchEvent(new CustomEvent("bp-snapshot"));code.value=saved=msg.textContent="";
     for(const id of ["title","stats","board","more","description","gems","skillset","itemset"])byId("pb-"+id).replaceChildren();
     view(false);
   };
