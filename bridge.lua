@@ -54,8 +54,11 @@ for _,pair in ipairs(input.items) do
  build.itemsTab:AddDisplayItem()
 end
 local function socket(skill)
- local gems={skill.skill.." "..skill.level.."/0 1"}
- for _,name in ipairs(skill.links or {}) do table.insert(gems,name.." 1/0 1") end
+ local gems={skill.skill.." "..skill.level.."/"..(skill.quality or 0).." 1"}
+ for i,name in ipairs(skill.links or {}) do
+  local meta=(skill.linkMeta or {})[i] or {}
+  table.insert(gems,name.." "..math.max(1,meta.level or 1).."/"..(meta.quality or 0).." 1")
+ end
  build.skillsTab:PasteSocketGroup(table.concat(gems,"\n"))
  return gems
 end

@@ -3881,7 +3881,11 @@ const socketDeck=(()=>{
       const saved=settings.skillLevels[id];
       const lv=Number.isInteger(saved)&&saved>=info.min&&saved<=info.max?saved:info.min;
       const supports=id.startsWith("item:")?linked[name]||groups.find(g=>g[0]===name)?.slice(1)||[]:groups[id]?.slice(1)||[];
-      rows.push({id,name,info,lv,model:lookup(name)[9],links:supports.map(n=>[n,lookup(n)?.[9]])});
+      const meta=settings.gemMeta?.[id];
+      const imported=meta&&JSON.stringify(meta.names)===JSON.stringify([name,...supports])?meta:null;
+      if(imported?.disabled||imported?.gems?.[0]?.disabled)return;
+      const gems=imported?.gems;
+      rows.push({id,name,info,lv,quality:gems?.[0]?.quality||0,model:lookup(name)[9],links:supports.map((n,i)=>[n,lookup(n)?.[9],gems?.[i+1]]).filter(x=>!x[2]?.disabled)});
     }
     groups.forEach(([name],i)=>{if(!itemOnly(lookup(name))&&!grants.has(name))include(name,String(i));});
     for(const name of grants.keys())include(name,"item:"+name);
@@ -4316,6 +4320,14 @@ function initPlanner(){
   }
   $("reset").onclick=()=>{plan.params={};if(!panel.hidden){delete plan.arrows[attack.name];prepareArrow();}for(const [id,,def] of params)$(id).value=def;save();calculate();};
   $("note").value=plan.note||"";$("note").oninput=()=>{plan.note=$("note").value;save();};
+  if(Array.isArray(plan.extraSlots)&&plan.extraSlots.length){
+    const extras=add($("gear"),"details");
+    add(extras,"summary","PoB · "+plan.extraSlots.length+" "+(document.documentElement.lang==="en"?"additional slots":"ช่องเพิ่มเติม"));
+    for(const pair of plan.extraSlots)if(Array.isArray(pair)){
+      const entry=add(extras,"details");add(entry,"summary",String(pair[0]));
+      add(entry,"div",String(pair[1])).style.whiteSpace="pre-wrap";
+    }
+  }
   let totals=[],attack;
   const statusPoB=add($("total").parentElement,"div");
   statusPoB.id="pob-output";
@@ -4395,19 +4407,23 @@ function initPlanner(){
       (resistance.length?"\n"+tx("ต้านทานพื้นฐานศัตรู ","Enemy base resistance ")+resistance.join(", "):"");
     scopeHint.textContent=tx("PoB2 ใช้ศัตรูเริ่มต้นและส่วนสกิลที่เลือก ค่าปรับเองและรายการม็อดของ Toolkit ใช้กับสูตรสำรองเท่านั้น","PoB2 uses its default enemy and selected skill part. Manual adjustments and Toolkit modifier lists apply to the fallback only.");
   }
+  function originalGear(slot,g){
+    const entry=plan.importGear?.[slot];
+    return entry?.text===g.raw&&typeof entry.raw==="string"?entry.raw:g.raw;
+  }
   function usePoB(){
     const manual=attack&&parts.value==="manual";
     const main=attack&&!manual;
     const enabled=k=>!main||sourceControls[k].check.checked;
     const links=g=>enabled("support")?g.links.map(x=>x[0]):[];
     const payload=(location.hash.startsWith("#planner")||location.hash==="#character")&&cl.value&&location.protocol.startsWith("http")&&{
-      ...(main?{skill:attack.name,level:attack.lv,part:attack.model.parts[parts.value]?.name,partIndex:Number(parts.value)+1}:{}),
+      ...(main?{skill:attack.name,level:attack.lv,quality:attack.quality,linkMeta:attack.links.map(x=>x[2]||{}),part:attack.model.parts[parts.value]?.name,partIndex:Number(parts.value)+1}:{}),
       character:+byId("ch-level").value||1,base:cl.value,asc:asc.value,
       links:main?links(attack):[],
       buffs:socketDeck.skillRows().filter(g=>g.id!==attack?.id&&(g.model.reservations?.[g.lv]??g.model.spirit)>0)
-        .map(g=>({skill:g.name,level:g.lv,links:links(g)})),
+        .map(g=>({skill:g.name,level:g.lv,quality:g.quality,linkMeta:g.links.map(x=>x[2]||{}),links:links(g)})),
       nodes:enabled("tree")?[...chosen]:[],
-      items:[...(enabled("gear")?totals.gear||[]:[])].map(([slot,g])=>[slot,g.raw])
+      items:[...(enabled("gear")?totals.gear||[]:[])].map(([slot,g])=>[slot,originalGear(slot,g)])
     };
     const key=payload?JSON.stringify(payload):"";
     source="Toolkit";
@@ -5467,8 +5483,8 @@ function setupBuildLibrary(){
     const btn=document.createElement("button");btn.type="button";btn.className="btn";btn.textContent=label;
     btn.onclick=()=>Promise.resolve().then(fn).catch(()=>toast("บันทึกหรือโหลดบิลด์ไม่ได้"));parent.append(btn);
   }
-  function load(row){
-    if(!toolkitConfirm("โหลดบิลด์นี้และเก็บชุดปัจจุบันลงคลัง?"))return;
+  function load(row,imported=false){
+    if(!imported&&!toolkitConfirm("โหลดบิลด์นี้และเก็บชุดปัจจุบันลงคลัง?"))return;
     const before=snapshot();
     archive(before);
     const write=values=>keys.forEach((k,i)=>values[i]==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(values[i])));
@@ -5548,8 +5564,9 @@ function setupBuildLibrary(){
     }catch{toast("ลิงก์บิลด์ไม่ถูกต้อง");}
   }
   window.addEventListener("hashchange",receive);receive();
+  return row=>load(row,true);
 }
-setupBuildLibrary();
+const importPlanner=setupBuildLibrary();
 
 function initCharacter(){
   const defs = {
@@ -5738,6 +5755,7 @@ function initPob(){
     byId("pb-tools").hidden=!on;
     byId("pb-help").hidden=true;
     for(const id of ["view","remove","copy"])byId("pb-"+id).hidden=!saved;
+    byId("pb-to-gear").hidden=!saved;
     byId("pb-view").setAttribute("aria-pressed",String(on));
     byId("pb-manual").setAttribute("aria-pressed",String(!on));
   }
@@ -5758,6 +5776,68 @@ function initPob(){
   function active(parent,tag){
     const sets=[...parent?.getElementsByTagName(tag)||[]];
     return sets.find(s=>attr(s,"id")===attr(parent,"active"+tag))||sets[0]||parent;
+  }
+  function plannerRow({root,build,ascend,level,groups,main,name,positions,slots,weapon}){
+    const tree=JSON.parse(byId("bp-data").textContent),catalog=JSON.parse(byId("base-data").textContent);
+    const asc=ascend==="None"?"":ascend;
+    const cls=tree.classes.find(c=>c[0]===attr(build,"className"))||tree.classes.find(c=>c[1].includes(asc));
+    if(!cls)throw Error("class");
+    const data={fields:[attr(build,"name")||attr(build,"characterName")||"PoB2",asc||cls[0],level],items:{}};
+    const plan={className:cls[0],asc,paths:{},nodeChoices:{},skillLevels:{},note:root.querySelector("Notes")?.textContent.trim()||"",importGear:{},extraSlots:[],gemMeta:{}};
+    const treeEl=root.querySelector("Tree"),specs=treeEl?.querySelectorAll("Spec");
+    const spec=specs?.[Number(attr(treeEl,"activeSpec")||1)-1]||specs?.[0];
+    const known=new Map(tree.nodes.map(n=>[n[0],n]));
+    const key=JSON.stringify([cls[0],asc]);
+    const ids=(attr(spec,"nodes").match(/\d+/g)||[]).map(Number);
+    plan.paths[key]=ids.filter(id=>known.get(id)?.[6]<4);
+    const choices=plan.nodeChoices[key]={};
+    for(const [,id,v] of attr(spec,"masteryEffects").matchAll(/\{(\d+),(\d+)\}/g)){
+      if(known.get(+id)?.[9]?.[v])choices[id]=+v;
+    }
+    const classes={helm:"Helmets",body:"Body Armours",gloves:"Gloves",boots:"Boots",left:"Rings",right:"Rings",neck:"Amulets",belt:"Belts"};
+    for(const [label,item] of slots){
+      if(!item)continue;
+      const slot=positions.get(label),raw=item.textContent.trim();
+      if(!slot){plan.extraSlots.push([label,raw]);continue}
+      const lines=raw.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+      const start=lines.findIndex(l=>/^Rarity:/i.test(l));
+      const end=start+(/rare|unique|relic/i.test(lines[start])?3:2);
+      if(start<0||!lines[end-1])throw Error("item");
+      const base=lines[end-1].replace(/\{[^}]+\}/g,"").trim();
+      const row=catalog.rows.find(r=>r[0]===base);
+      const kind=classes[slot]||catalog.classes[row?.[1]]?.[0]||label;
+      const variant=attr(item,"variant")||lines.find(l=>l.startsWith("Selected Variant:"))?.split(":")[1].trim();
+      const mods=lines.slice(end).filter(l=>! /^(Unique ID|Variant|Selected Variant|Source|Base Type Id|Implicits|Crafted|Prefix|Suffix):/i.test(l))
+        .filter(l=>{const m=l.match(/\{variant:([\d,]+)\}/);return !m||!variant||m[1].split(",").includes(variant)})
+        .map(l=>l.replace(/\{[^{}]*\}/g,""));
+      const text=["Item Class: "+kind,...lines.slice(start,end),"--------",...mods].join("\n");
+      if(text.length>24000||!parseOffhandItem(text))throw Error("item");
+      data.items[slot]=text;
+      plan.importGear[slot]={text,raw};
+    }
+    for(const socket of spec?.querySelectorAll("Socket")||[]){
+      const item=root.querySelectorAll("Items > Item");
+      const jewel=[...item].find(el=>attr(el,"id")===attr(socket,"itemId"));
+      if(jewel)plan.extraSlots.push(["Jewel "+attr(socket,"nodeId"),jewel.textContent.trim()]);
+    }
+    const rows=[],links=Object.create(null);
+    for(const group of groups){
+      const gems=[...group.querySelectorAll("Gem")].filter(g=>name(g));
+      if(!gems.length)continue;
+      const row=gems.map(name),index=String(rows.length),lv=Number(attr(gems[0],"level"))||1;
+      const type=catalog.sockets.find(g=>g[0]===row[0])?.[2];
+      const granted=type==="Item Skill"||plan.paths[key].some(n=>known.get(n)[4]?.split("\n").includes("Grants Skill: "+row[0]));
+      const id=granted?"item:"+row[0]:index;
+      rows.push(row);
+      links[row[0]]=row.slice(1);
+      plan.skillLevels[index]=plan.skillLevels["item:"+row[0]]=lv;
+      plan.gemMeta[index]={names:row,disabled:attr(group,"enabled")==="false",gems:gems.map(g=>({level:+attr(g,"level"),quality:+attr(g,"quality"),disabled:attr(g,"enabled")==="false"}))};
+      if(granted)plan.gemMeta[id]=plan.gemMeta[index];
+      if(group===main)plan.attackId=id;
+    }
+    plan.attackId??=rows.length?"0":"";
+    if(!rows.length&&!Object.keys(data.items).length&&!plan.paths[key].length&&!level)throw Error("empty");
+    return [data,rows,links,plan];
   }
   function render(xml){
     if(/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(xml))throw Error();
@@ -5847,17 +5927,25 @@ function initPob(){
       if(group===main)card.classList.add("main");
     }
     if(!gems.children.length)gems.textContent="ไม่มี Gems ในชุดนี้";
+    return {root,build,ascend,level,groups,main,name,positions,slots,weapon};
   }
   async function load(raw,restore=false){
     const btn=byId("pb-import");
     btn.disabled=code.disabled=true;
     msg.textContent="กำลังอ่านบิลด์…";
     try{
-      render(await decode(raw));
+      const parsed=render(await decode(raw));
+      const row=restore?null:plannerRow(parsed);
       saved=code.value=raw;
-      view(!(restore&&location.hash.startsWith("#planner/")));
+      view(false);
+      if(row){
+        const previous=localStorage.getItem(key);
+        try{localStorage.setItem(key,raw);importPlanner(row)}
+        catch{if(previous==null)localStorage.removeItem(key);else localStorage.setItem(key,previous);msg.textContent="Could not save build · ตรวจสอบพื้นที่จัดเก็บ";}
+        return;
+      }
       try{
-        if(!restore)localStorage.setItem(key,raw);
+
         msg.textContent="บันทึกบิลด์ในเบราว์เซอร์นี้แล้ว";
       }catch{msg.textContent="แสดงบิลด์แล้ว แต่บันทึกในเบราว์เซอร์ไม่ได้";}
     }catch{
@@ -5872,6 +5960,11 @@ function initPob(){
   };
   byId("pb-import").onclick=()=>load(code.value.trim());
   byId("pb-view").onclick=()=>view(true);
+  const move=add(byId("pb-view").parentElement,"button",document.documentElement.lang==="en"?"Load into My Gear":"นำชุดนี้เข้า My Gear");
+  move.className="btn";move.id="pb-to-gear";
+  move.onclick=()=>{byId("pb-tools").hidden=false;load(saved)};
+  const notice=add(byId("pb-tools"),"small",document.documentElement.lang==="en"?"Import replaces My Gear and saves the current build in the library.":"นำเข้าชุดที่เลือกใน PoB ลง My Gear และเก็บบิลด์เดิมในคลังอัตโนมัติ");
+  notice.translate=false;
   byId("pb-manual").onclick=()=>view(false);
   byId("pb-copy").onclick=async()=>{
     try{await navigator.clipboard.writeText(saved);msg.textContent="คัดลอกโค้ดบิลด์แล้ว";}
