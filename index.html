@@ -1301,7 +1301,14 @@ html:lang(en) #ch-slots button span{font-size:11px}
 #sk-list .sk-primary small,#sk-equipment .sk-primary small{color:var(--gold);font-size:12px}
 
 </style>
-<style>#planner #bp-overview{display:none}
+<style>#planner #bp-overview:not([hidden]){display:block}
+#hero[data-view=character]{min-height:0;padding-block:10px;margin-bottom:10px}
+#hero[data-view=character] h1{font-size:clamp(24px,2.4vw,36px)}
+#hero[data-view=character] p{display:none}
+#planner #bp-profile p{margin:0;font-size:14px}
+@media(max-width:520px){#planner #bp-profile{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px;padding:10px}
+#planner #bp-profile p{font-size:12px;flex-wrap:wrap}}
+
 #planner :is(#bp-rail,.bp-stack)[hidden]{display:none!important}
 #planner:is([data-panel=overview],[data-panel=config],[data-panel=calc]) .bp-layout{display:grid!important;grid-template-areas:none;grid-template-rows:auto;grid-template-columns:clamp(230px,20%,292px) minmax(0,1fr) minmax(0,1.12fr);gap:12px;align-items:start}
 #planner[data-panel=calc] .bp-layout{grid-template-columns:clamp(230px,20%,292px) minmax(0,1.45fr) minmax(0,1fr)}
@@ -1397,7 +1404,40 @@ html:lang(en) #ch-slots button span{font-size:11px}
 #bp-path .pt-controls{margin-top:10px}
 #planner.pt-wide #bp-path{max-height:calc(100dvh - 20px);overflow:auto;scrollbar-width:thin}
 @media(max-width:900px){#planner.pt-wide #bp-path{max-height:none;overflow:visible}}
-</style><style>.pt-item-result{font-size:14px;padding:8px 12px;color:#b7e8c5;background:#17251f;border-left:2px solid #799e77;overflow-wrap:anywhere;margin:6px 0}</style></head>
+</style><style>.pt-item-result{font-size:14px;padding:8px 12px;color:#b7e8c5;background:#17251f;border-left:2px solid #799e77;overflow-wrap:anywhere;margin:6px 0}</style><style>
+#planner #bp-strip{grid-template-columns:1.3fr repeat(5,minmax(0,1fr));margin-bottom:12px;border-radius:6px}
+#planner #bp-strip div{padding:9px 13px;min-width:0;border-bottom:3px solid var(--tone);background:linear-gradient(110deg,#20211f,#151615)}
+#planner #bp-strip b{color:var(--tone);font-size:clamp(18px,1.65vw,26px);line-height:1.25;overflow-wrap:anywhere}
+#planner #bp-strip span{overflow-wrap:anywhere}
+#bp-profile{min-width:0;padding:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:14px 20px;font-size:14px;font-variant-numeric:tabular-nums}
+#bp-profile h3{font:inherit;font-weight:bold;color:#ebc18b;margin:0 0 6px;padding-bottom:5px;border-bottom:1px solid #494034}
+#bp-profile p{display:flex;justify-content:space-between;gap:6px;margin:0;padding:4px 0;border-bottom:1px solid #ffffff0a;color:var(--muted)}
+#bp-profile b{color:#eee;text-align:right;overflow-wrap:anywhere}
+#bp-profile p:hover{background:#ffffff08}
+#bp-profile a{color:#ebc18b;display:block;margin-top:12px}
+#planner[data-panel=overview] .bp-stack{display:contents}
+#planner[data-panel=overview] .bp-layout>.bp-stack>*{grid-area:auto;order:0;width:100%;box-sizing:border-box}
+#planner[data-panel=overview] #bp-rail{grid-area:1/1/4/2}
+#planner[data-panel=overview] #socket-panel{grid-column:2/-1}
+#planner[data-panel=overview] #bp-detail{order:2}
+#planner[data-panel=overview] #bp-tree{order:3}
+@media(min-width:1151px){
+#planner[data-panel=overview] .bp-layout{grid-template-columns:clamp(230px,19%,280px) minmax(315px,.85fr) minmax(0,1.25fr)}
+}
+@media(max-width:1150px){
+#planner #bp-strip{grid-template-columns:repeat(3,minmax(0,1fr))}
+#planner[data-panel=overview] .bp-layout>.bp-stack>*{grid-column:2;order:initial}
+#planner[data-panel=overview] #bp-rail{grid-row:1/6}
+#planner[data-panel=overview] #bp-detail{order:2}
+}
+@media(max-width:900px){
+#planner[data-panel=overview] .bp-layout{display:flex!important;flex-direction:column}
+#planner[data-panel=overview] #bp-rail{order:1;width:100%;position:static;max-height:none}
+#planner[data-panel=overview] #bp-tree{order:3}
+#planner #bp-strip div{padding:7px}
+}
+@media(max-width:520px){#planner #bp-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="sr-only">
 <symbol id="mark" viewBox="0 0 40 44"><path d="m20 1 4.5 8 9.4 2.7-3.1 9.3 3.1 9.3-9.4 2.7-4.5 10-4.5-10-9.4-2.7 3.1-9.3-3.1-9.3 9.4-2.7Z"/><path d="m20 9 3 9 8 3-8 3-3 10-3-10-8-3 8-3Z"/><circle cx="20" cy="21" r="2"/></symbol>
@@ -4764,6 +4804,7 @@ let allocated=[];
   const resultTitle=add(resultGroup,"strong");
   const expand=add(rail,"button");
     expand.onclick=()=>{rail.classList.toggle("expanded");drawRail()};
+  const overviewStats=add(layout,"section");overviewStats.className="ch-panel";overviewStats.id="bp-profile";overviewStats.translate=false;
   function arrange(page){
     const special=["overview","config","calc"].includes(page);
     // Restore panel order after route() unpacks the overview stacks.
@@ -4775,7 +4816,7 @@ let allocated=[];
     if(page==="calc")resultGroup.append($("breakdown"));
     else $("total").after($("breakdown"));
     if(!special)return;
-    const sections=page==="overview"?[["bp-gear","bp-detail"],["socket-panel","bp-tree"]]:
+    const sections=page==="overview"?[["bp-gear","bp-profile","socket-panel"],["bp-detail","bp-tree"]]:
       page==="config"?[["bp-defense","bp-config","bp-notes"],["bp-math"]]:[["bp-math"],["bp-hit-summary","bp-defense","bp-config","bp-detail"]];
     for(const col of columns)layout.append(...col.children);
     for(const el of layout.children)if(el!==rail&&!columns.includes(el))el.hidden=true;
@@ -5019,6 +5060,40 @@ let importedStats;
       };
     }
     const r="#ff775b",g="#67ec89",b="#8b9aff",gold="#ffcf65",blue="#6ac4ff";
+    // Keep overview tied to the edited build even when viewing an imported snapshot.
+    const d=guardStats,strip=$("strip");
+    strip.replaceChildren();overviewStats.replaceChildren();
+    const free=live?d.free:d.spirit-d.reserved;
+    function metric(label,value,color){
+      const cell=add(strip,"div");cell.style.setProperty("--tone",color);
+      add(cell,"span",label);add(cell,"b",value);
+    }
+    metric((live?"DPS":"Hit DPS")+" · "+source,fmt(live?c.total:c.dps),"#ebc18b");
+    metric("Life",fmt(d.valid?d.life:null),"#ff9387");
+    metric("Energy Shield",fmt(d.valid?d.es:null),"#8cd6ed");
+    metric("Mana",fmt(d.mana),"#90baff");
+    const reserved=d.spirit>0&&Number.isFinite(free)?Math.round(100*(1-free/d.spirit)):null;
+    metric("Spirit"+(reserved===null?"":" · "+tx("จอง ","Reserved ")+reserved+"%"),fmt(free)+" / "+fmt(d.spirit),"#edcb86");
+    metric("Effective HP",fmt(d.valid&&(live||!(d.ci&&d.idx===4))?d.ehp:null),"#9ad2ae");
+    function block(title){
+      const section=add(overviewStats,"div");add(section,"h3",title);
+      return (key,value,unit="",color)=>{
+        const row=add(section,"p");add(row,"span",key);
+        const val=add(row,"b",fmt(value)+(Number.isFinite(value)?unit:""));
+        if(color)val.style.color=color;
+      };
+    }
+    const off=block(tx("การโจมตี","Offence"));
+    off(c.spell?tx("ร่ายต่อวินาที","Cast rate"):tx("โจมตีต่อวินาที","Attack rate"),c.rate,"/s");off(tx("โอกาสโดน","Hit chance"),c.chance,"%");
+    off(tx("คริติคอลจริง","Effective crit"),c.crit,"%");off(tx("ตัวคูณคริติคอล","Crit multiplier"),c.multi,"%");off("DoT DPS",c.dot);
+    const attr=block(tx("คุณสมบัติ","Attributes"));
+    attr(tx("กำลัง","Strength"),d.strength,"",r);attr(tx("คล่องแคล่ว","Dexterity"),d.dex,"",g);attr(tx("ปัญญ","Intelligence"),d.int,"",b);
+    const defRow=block(tx("การป้องกัน","Defence"));
+    defRow(tx("เกราะ","Armour"),d.valid?d.arm:null);defRow(tx("ลดกายภาพ","Phys. reduction"),d.dr,"%");defRow(tx("การหลบหลีก","Evasion"),d.eva);
+    defRow(tx("โอกาสหลบ","Evade"),d.evade,"%");defRow(tx("บล็อก","Block"),d.block,"%");
+    const resist=block(tx("ค่าต้านทาน","Resistances"));
+    [tx("ไฟ","Fire"),tx("น้ำแข็ง","Cold"),tx("สายฟ้า","Lightning"),tx("เคออส","Chaos")].forEach((k,i)=>resist(k,d.valid&&!(d.ci&&i===3)?d.resist[i]:null,"%",[r,blue,gold,"#dc93ee"][i]));
+    add(overviewStats.lastChild,"a",tx("ดูผลคำนวณ →","View calculations →")).href="#planner/calc";
     if(importedStats?.size){
       if(!modePick.length)modePick.add(new Option("Planner","live"));
       if(modePick.length===1)modePick.add(new Option("PoB","snapshot"));
@@ -5109,11 +5184,7 @@ let importedStats;
     if(!base){const a=add(out,"a","ใส่อาวุธมือหลักเพื่อคำนวณ");a.href="#planner/equipment";a.className="bp-shortcut";}
   }
   document.addEventListener("planner-gear",e=>{
-    totals=e.detail;$("strip").replaceChildren();$("sources").replaceChildren();
-    for(const i of [0,1,2,3,4,5]){
-      const {label,total}=totals[i],cell=add($("strip"),"div");
-      add(cell,"span",label);add(cell,"b",number(total));
-    }
+    totals=e.detail;$("sources").replaceChildren();
     for(const {label,total,unit,sources} of totals)if(sources.length){
       const details=add($("sources"),"details");
       add(details,"summary",label+" · "+number(total)+unit);
