@@ -32,6 +32,11 @@ for(const folder of ["src","runtime/lua"]){
      }
      source=lines.join("\n");
    }
+   // Match LuaJIT's integer formatting in modifier text. Lua 5.4's "36.0%"
+   // can leave unparsed text and cause PoB to discard the entire modifier.
+   if(name==="src/Modules/ItemTools.lua"){
+     source='local function tostring(x, ...) return _G.tostring(type(x) == "number" and math.tointeger(x) or x, ...) end\n'+source;
+   }
    if(name==="src/Modules/Main.lua")source=source.replace("pairsYield(data.uniques)","pairsYield({})").replace("pairsYield(data.rares)","pairsYield({})");
    if(name==="runtime/lua/dkjson.lua")source=source.replace("local _ENV = nil","local table=table; local _ENV = nil");
    // Export PoB's hit modifiers without changing the returned damage.

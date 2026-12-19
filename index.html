@@ -4325,6 +4325,7 @@ const socketDeck=(()=>{
     if(th?.[0])thaiNames.set(th[0],gem);
     if(th)gem[7]=th;
   }
+  function hasQuality(gem){return !!gem?.[2]&&!itemOnly(gem);}
   function itemOnly(gem){return gem?.[2]==="Item Skill";}
   let currentGear=new Map(),passiveGrants=[];
   function passiveSkills(build){
@@ -4446,7 +4447,7 @@ const socketDeck=(()=>{
     return [...out];
   }
   function qualityBlock(parent,gem,q){
-    if(!gem||itemOnly(gem))return;
+    if(!hasQuality(gem))return;
     const box=node(parent,"div","","quality-effects");box.translate=false;
     const effects=qualityLines(gem,q);
     node(box,"strong",gemText("ผลจากคุณภาพ ","Quality bonus ")+q+"%");
@@ -4459,9 +4460,11 @@ const socketDeck=(()=>{
     const box=row.nextElementSibling;
     if(!box?.classList.contains("quality-preview"))return;
     box.replaceChildren();
-    if(field===main&&sourceKey)return;
     const input=row.querySelector(".gem-quality input");
-    if(input.validity.valid)qualityBlock(box,lookup(field.value),+input.value);
+    const gem=lookup(field.value);
+    input.disabled=!hasQuality(gem)||!!(field===main&&sourceKey);
+    input.parentElement.hidden=input.disabled;
+    if(!input.disabled&&input.validity.valid)qualityBlock(box,gem,+input.value);
   }
 
   function qualityField(parent){
@@ -4493,8 +4496,11 @@ const socketDeck=(()=>{
     const gems=fields.map((f,i)=>{
       const saved=previousMeta.get(f);
       const meta=saved?.name===names[i]?saved.meta:null;
-      const quality=Number(f.parentElement.querySelector(".gem-quality input").value);
-      return {...meta,quality,...(!i&&level.value?{level:+level.value}:{})};
+      const input=f.parentElement.querySelector(".gem-quality input");
+      const data={...meta};
+      if(input.disabled)delete data.quality;
+      else data.quality=Number(input.value);
+      return {...data,...(!i&&level.value?{level:+level.value}:{})};
     });
     settings.gemMeta??={};
     settings.gemMeta[id]={names,gems,disabled:old?.names?.[0]===names[0]&&!!old.disabled};
@@ -4569,7 +4575,7 @@ const socketDeck=(()=>{
       const g=meta?.gems?.[i],level=i?g?.level:lv||lookup(name)?.[8]?.min;
       const granted=!i&&id.startsWith("item:");
       const quality=g?.quality??(!i?settings.arrows?.[name]?.quality:0)??0;
-      return {name,level,quality,granted,disabled:meta?.disabled||g?.disabled,info:[level?"Lv. "+level:"",granted?"":"Q "+quality+"%"].filter(Boolean).join(" · ")};
+      return {name,level,quality,granted,disabled:meta?.disabled||g?.disabled,info:[level?"Lv. "+level:"",granted||!hasQuality(lookup(name))?"":"Q "+quality+"%"].filter(Boolean).join(" · ")};
     });
   }
 
@@ -4669,7 +4675,7 @@ const socketDeck=(()=>{
       const f=node(facts,"div","");node(f,"span",label+" ");node(f,"b",value);
     }
     if(lv)fact(gemText("เลเวล","Level"),lv);
-    if(!itemOnly(gem)&&!el.dataset.granted&&el.dataset.quality!==undefined)fact(gemText("คุณภาพ","Quality"),quality+"%");
+    if(hasQuality(gem)&&!el.dataset.granted&&el.dataset.quality!==undefined)fact(gemText("คุณภาพ","Quality"),quality+"%");
     const spirit=model?.reservations?.[lv]??model?.spirit;
     if(spirit)fact(gemText("จองสปิริต","Spirit reserved"),spirit);
     const part=model?.parts?.[0],values=part?.levels?.[lv];
@@ -4898,7 +4904,6 @@ const socketDeck=(()=>{
     level.dataset.name="";editing=index;main.value=displayName(row[0]||"");links.replaceChildren();
     const meta=metaFor(source?"item:"+source:String(index),row);
     loadQuality(main,row[0],meta?.gems?.[0]??{quality:settings.arrows?.[row[0]]?.quality??0});
-    mainQuality.parentElement.hidden=!!source;
     row.slice(1).forEach((name,i)=>loadQuality(addLink(name),name,meta?.gems?.[i+1]));
     byId("sk-delete").hidden=index<0;
     recommend();editor.showModal();main.focus();
@@ -4943,7 +4948,7 @@ const socketDeck=(()=>{
     groups[editing<0?groups.length:editing]=row.filter(Boolean);save();
   };
   function reserved(){return skillRows().reduce((sum,{model,lv})=>sum+Number(model.reservations?.[lv]??model.spirit??0),0);}
-  draw();return {card,equippedSkills,passiveSkills,nameLabel,setupLevels,reserved,skillRows};
+  draw();return {canQuality:name=>hasQuality(lookup(name)),card,equippedSkills,passiveSkills,nameLabel,setupLevels,reserved,skillRows};
 })();
 
 
@@ -5089,13 +5094,14 @@ function initPlanner(){
     const manual=attack&&parts.value==="manual";
     const main=attack&&!manual;
     const enabled=k=>!main||sourceControls[k].check.checked;
+    const linkMeta=g=>g.links.map(([name,,meta])=>socketDeck.canQuality(name)?meta||{}:{level:meta?.level});
     const links=g=>enabled("support")?g.links.map(x=>x[0]):[];
     const payload=(location.hash.startsWith("#planner")||location.hash==="#character")&&cl.value&&location.protocol.startsWith("http")&&{
-      ...(main?{skill:attack.name,level:attack.lv,quality:attack.quality,linkMeta:attack.links.map(x=>x[2]||{}),part:attack.model.parts[parts.value]?.name,partIndex:Number(parts.value)+1}:{}),
+      ...(main?{skill:attack.name,level:attack.lv,quality:attack.quality,linkMeta:linkMeta(attack),part:attack.model.parts[parts.value]?.name,partIndex:Number(parts.value)+1}:{}),
       character:+byId("ch-level").value||1,base:cl.value,asc:asc.value,
       links:main?links(attack):[],
       buffs:socketDeck.skillRows().filter(g=>g.id!==attack?.id&&(g.model.reservations?.[g.lv]??g.model.spirit)>0)
-        .map(g=>({skill:g.name,level:g.lv,quality:g.quality,linkMeta:g.links.map(x=>x[2]||{}),links:links(g)})),
+        .map(g=>({skill:g.name,level:g.lv,quality:g.quality,linkMeta:linkMeta(g),links:links(g)})),
       nodes:enabled("tree")?[...chosen]:[],
       items:[...(enabled("gear")?totals.gear||[]:[])].map(([slot,g])=>[slot,originalGear(slot,g)])
     };
@@ -7111,7 +7117,7 @@ function initPob(){
       const off=attr(group,"enabled")==="false";
       const heading=[group===main?"สกิลหลัก":"",attr(group,"label"),attr(group,"slot")].filter(Boolean).join(" · ");
       const card=socketDeck.card(gems,[...list].map(gem=>{
-        const lv=attr(gem,"level"),q=attr(gem,"quality");
+        const lv=attr(gem,"level"),q=socketDeck.canQuality(name(gem)||"")?attr(gem,"quality"):0;
         return {name:name(gem)||"Gem",level:+lv,quality:+q,disabled:off||attr(gem,"enabled")==="false",
           info:[lv&&"Lv. "+lv,+q?q+"%":""].filter(Boolean).join(" · ")};
       }),heading);

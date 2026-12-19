@@ -35,6 +35,22 @@ async function check(){
   assert(results[1]>results[0]&&results[3]>results[2],"Skill scaling check failed");
   assert.equal(results.at(-2),results[2],"Gear or passive state leaked");
   assert.equal(results.at(-1),results[0],"Previous build leaked");
+  function qualityRun(base,skill,quality){
+   wasm.module.FS.writeFile("/src/request.json",JSON.stringify({...base,skill,quality}));
+   return JSON.parse(lua.doStringSync("return plannerRun(true)"));
+  }
+  let previous=0;
+  for(const q of [0,10,20]){
+   const {dps,dot,total}=qualityRun(samples[0],"Flameblast",q);
+   console.log("Flameblast",q,dps,dot,total);
+   assert(Math.abs(total-dps-dot)<1e-6 && total>previous,"Expected sustained DPS including DoT");
+   previous=total;
+  }
+  assert.equal(qualityRun(samples[2],"Ice Shot",20).total,results[2],"Chill quality should not scale hit damage");
+  const sword = "Rarity: Rare\nRune Barb\nDread Longsword\n--------\nQuality: +5% (augmented)\n--------\nSockets: S S\n--------\nItem Level: 70\n--------\n14% increased Physical Damage (rune)\nAdds 1 to 10 Lightning Damage (rune)\n--------\nAdds 10 to 168 Lightning Damage\n25% increased Physical Damage\n+52 to Accuracy Rating\nAdds 10 to 15 Physical Damage\nGain 12 Mana per enemy killed\n20% increased Attack Speed\n36% increased Critical Hit Chance";
+  const slash=qualityRun({...samples[2],level:16,items:[["main",sword]],links:["Elemental Armament II","Volt","Chain III","Ancestral Call I"]},"Charged Slash",0);
+  assert(Math.abs(slash.defence.weapon-336.24)<1e-6,"Sword local damage modifiers lost");
+  assert.equal(slash.base,6.8,"Sword local critical chance lost");
  }finally{lua.global.close()}
 }
 check().catch(err=>{console.error(err);process.exitCode=1});

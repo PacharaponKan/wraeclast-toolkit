@@ -114,10 +114,16 @@ for i,k in ipairs({"Physical","Fire","Cold","Lightning","Chaos"}) do
  defence.max[i]=o[k.."MaximumHitTaken"] or false
  if i>1 then defence.resist[i-1]=o[k.."Resist"] or false end
 end
+local total=assert(o.CombinedDPS)
+-- PoB reports per-use damage in average mode. The planner displays per second.
+if player.mainSkill.skillData.showAverage then
+ local impale=(o.ImpaleDPS or 0)*(o.HitSpeed or o.Speed or 0)
+ total=((o.TotalDPS or 0)+(o.TotalDotDPS or 0)+impale)*math.max(1,o.CullMultiplier or 1)*(o.ReservationDpsMultiplier or 1)
+end
 local result={
  defence=defence,
  part=effect.statSets[index].label,level=active.level,spell=(effect.statSets[index].baseFlags or {}).spell or false,
- dps=o.TotalDPS or 0,dot=o.TotalDotDPS or 0,total=assert(o.CombinedDPS),
+ dps=o.TotalDPS or 0,dot=o.TotalDotDPS or 0,total=total,
  avg=o.AverageDamage,rate=o.Speed,base=o.PreEffectiveCritChance,crit=o.CritChance,
  multi=o.CritMultiplier and o.CritMultiplier*100,chance=o.HitChance,
  mana=o.ManaCost,manaRate=o.ManaPerSecondCost,duration=o.Duration,
