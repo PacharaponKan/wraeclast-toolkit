@@ -75,6 +75,24 @@ function damageModel(gem,details,support){
   return {spirit,reservations,parts,tags:effects[0]?.active_skill?.types||[]};
 }
 
+function gemQuality(gem, details) {
+  // RePoE stores normal quality in thousandths per point. Alternate quality
+  // is a different game mechanic and must not be added to the normal bonus.
+  const unique = new Map();
+  for (const id of gem.grants_skills || []) {
+    for (const set of details[id]?.stat_sets || []) {
+      for (const {stat,stats} of set.static?.quality_stats || []) {
+        if (!stats || !Object.values(stats).some(Number.isFinite)) continue;
+        const text = (stat || "").replace(/\[([^\[\]]+)\]/g, (_,s)=>s.split("|").pop());
+        const row = [text,stats];
+        unique.set(JSON.stringify(row),row);
+      }
+    }
+  }
+  return [...unique.values()];
+}
+
+
 function compileSockets(skills,bases,details) {
   const gems = new Map();
   const placeholder = /\b(?:DNT|UNUSED)\b|^(?:Removed Skill|Coming Soon)$/i;
@@ -111,7 +129,7 @@ function compileSockets(skills,bases,details) {
       damage:attack?Object.fromEntries(Object.entries(levels).filter(([,v])=>v.damage_multiplier>0).map(([lv,v])=>[lv,v.damage_multiplier])):{}
     };
     gems.set(name,[name,s.color,support ? "" : kind,icon||"",support ? [] :
-      (s.recommended_supports||[]).map(key=>skills[key]?.base_item?.display_name).filter(Boolean),(s.tags||[]).join(" ").replaceAll("_"," "),clean,null,info,damageModel(s,details,support)]);
+      (s.recommended_supports||[]).map(key=>skills[key]?.base_item?.display_name).filter(Boolean),(s.tags||[]).join(" ").replaceAll("_"," "),clean,null,info,damageModel(s,details,support),gemQuality(s,details)]);
   }
   for(const gem of gems.values()) gem[4]=gem[4].filter(n=>gems.has(n));
   return [...gems.values()].sort((a,b)=>a[0].localeCompare(b[0]));
@@ -249,4 +267,4 @@ function compileCatalogue({ bases, mods, classNames, skills, details, uniques, a
   return { version, gemThai:previous.gemThai, itemGrants:itemGrants(bases,skills), sockets: compileSockets(skills,bases,details), groups: groups.map(([key, label]) => [key, label]), classes, rows, art, affixes, runes };
 }
 
-module.exports = { compileCatalogue, compileSockets, itemGrants };
+module.exports = { compileCatalogue, compileSockets, itemGrants, gemQuality };
