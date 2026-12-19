@@ -29,12 +29,17 @@ function compileTree(lua, previous) {
     });
     const kind=n.classesStart?5:n.isAscendancyStart?4:n.isKeystone?3:n.isNotable?2:n.isJewelSocket?1:0;
     return [n.skill,x,y,n.name,values(n.stats).join("\n"),edges,kind,n.ascendancyName||"",
-      n.classesStart?values(n.classesStart):null,n.options?options:null,n.icon?.replace("Art/2DArt/SkillIcons/passives/","").replace(".png","")];
+      n.classesStart?values(n.classesStart):null,n.options?options:null,n.icon?.replace("Art/2DArt/SkillIcons/passives/","").replace(/\.(?:png|dds)$/i,"")];
   });
-  const coords=section("spriteCoords")["skills.webp"];
-  for(const [file,{x,y,w,h}] of Object.entries(coords)){
-    const key=file.match(/^Art\/2DArt\/SkillIcons\/passives\/(.+)\.png$/)?.[1];
-    if(key)sprites[key]=[x,y,w,h];
+  if(lua.includes("\n\tddsCoords=")&&!lua.includes("\n\tspriteCoords=")){
+    // The game now ships DDS textures. Keep the matching browser-readable atlas and its coordinates together.
+    Object.assign(sprites,previous.sprites);
+  }else{
+    const coords=section("spriteCoords")["skills.webp"];
+    for(const [file,{x,y,w,h}] of Object.entries(coords)){
+      const key=file.match(/^Art\/2DArt\/SkillIcons\/passives\/(.+)\.png$/)?.[1];
+      if(key)sprites[key]=[x,y,w,h];
+    }
   }
   assert(nodes.length>=previous.nodes.length*.9&&classes.length>=previous.classes.length,"Incomplete passive tree");
   assert(new Set(nodes.map(n=>n[0])).size===nodes.length,"Duplicate passive IDs");
@@ -49,8 +54,10 @@ async function refreshTree(html,request,commit) {
   assert(version,"No PoB tree version");
   const tag=/<script type="application\/json" id="bp-data">([\s\S]*?)<\/script>/;
   const previous=JSON.parse(tag.exec(html)[1]);
-  const tree=compileTree(await request(root+version+"/tree.lua"),previous);
-  const atlas=root+version+"/skills.webp";
+  const lua=await request(root+version+"/tree.lua");
+  const tree=compileTree(lua,previous);
+  const atlas=lua.includes("\n\tspriteCoords=")?root+version+"/skills.webp":previous.atlas;
+  assert(atlas?.startsWith("https://raw.githubusercontent.com/"+repo+"/")&&atlas.endsWith("/src/TreeData/"+version+"/skills.webp"),"No matching web atlas for tree "+version);
   const image=await fetch(atlas,{signal:AbortSignal.timeout(25000)});
   assert(image.ok&&Buffer.from(await image.arrayBuffer()).toString("ascii",8,12)==="WEBP","Invalid skill atlas");
   const data=JSON.stringify({...tree,atlas,version,commit}).replaceAll("<","\\u003c");
