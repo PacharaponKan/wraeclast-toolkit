@@ -36,6 +36,8 @@ for(const folder of ["src","runtime/lua"]){
    if(name==="runtime/lua/dkjson.lua")source=source.replace("local _ENV = nil","local table=table; local _ENV = nil");
    // Export PoB's hit modifiers without changing the returned damage.
    if(name==="src/Modules/CalcOffence.lua"){
+     // PoB's Lua dialect accepts const declarations, including multiple bindings.
+     source=source.replace(/^([ \t]*)const (?=\w)/gm,"$1local ");
      const anchor='local more = skillModList:More(cfg, unpack(modNames))';
      source=source.replace(anchor,anchor+'\n output[damageType.."PlannerInc"]=(inc-1)*100\n output[damageType.."PlannerMore"]=(more-1)*100');
    }
